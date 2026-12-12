@@ -1,16 +1,20 @@
 import { Suspense } from "react";
-import { Aviso } from "@/components/Aviso";
-import { exigirUsuario } from "@/lib/sesion";
+import { exigirKiosco } from "@/lib/datos/kioscos";
 
 async function Contenido() {
-  const usuario = await exigirUsuario();
-  return <Aviso tipo="exito" titulo="Ingresaste ✓">Estás usando la cuenta {usuario.email}.</Aviso>;
+  const kiosco = await exigirKiosco(); // Si todavía no tiene kiosco, lo manda a la bienvenida.
+  return (
+    <>
+      <h1 className="text-5xl font-bold">{kiosco.nombre}</h1>
+      <p className="text-2xl text-gray-700">Acá vas a ver tu libreta de fiado</p>
+    </>
+  );
 }
 
 export default function Inicio() {
   return (
-    <main className="flex flex-1 flex-col items-center justify-center gap-8 p-8 text-center">
-      <Suspense fallback={<Aviso tipo="info" titulo="Cargando…" />}>
+    <main className="flex flex-1 flex-col items-center justify-center gap-6 p-8 text-center">
+      <Suspense fallback={<p className="text-xl">Cargando…</p>}>
         <Contenido />
       </Suspense>
     </main>
