@@ -15,6 +15,8 @@ const MENSAJES: Record<string, string> = {
   signup_disabled: "Por ahora no se pueden crear cuentas nuevas.",
   over_email_send_rate_limit: "Se mandaron demasiados emails. Esperá una hora y probá de nuevo.",
   over_request_rate_limit: "Hubo demasiados intentos seguidos. Esperá unos minutos y probá de nuevo.",
+  email_address_not_authorized:
+    "Por ahora no se pueden mandar emails a esa dirección. Con el email gratis de Supabase solo llegan a los emails del equipo del proyecto.",
   otp_expired: "El link venció o ya se usó. Pedí uno nuevo.",
   flow_state_expired: "El link venció. Pedí uno nuevo.",
   flow_state_not_found: "El link no es válido. Abrilo en el mismo navegador donde lo pediste, o pedí uno nuevo.",

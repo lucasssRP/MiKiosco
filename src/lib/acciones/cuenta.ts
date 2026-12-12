@@ -65,6 +65,39 @@ export async function ingresar(_anterior: EstadoFormulario, datos: FormData): Pr
   redirect("/");
 }
 
+export async function pedirRecuperacion(_anterior: EstadoFormulario, datos: FormData): Promise<EstadoFormulario> {
+  const email = leerEmail(datos);
+  if (!email) return { error: "Escribí tu email." };
+
+  const supabase = await crearClienteServidor();
+  const { error } = await supabase.auth.resetPasswordForEmail(email, {
+    redirectTo: `${await direccionWeb()}/auth/recuperar`,
+  });
+  // Por seguridad no decimos si el email tiene cuenta o no; solo avisamos si hubo un problema real.
+  const erroresParaMostrar = [
+    "over_email_send_rate_limit", "over_request_rate_limit", "email_address_invalid", "email_address_not_authorized",
+  ];
+  if (error?.code && erroresParaMostrar.includes(error.code)) return { error: traducirErrorAuth(error) };
+  if (error) console.error("No se pudo pedir la recuperación:", error.code, error.message);
+  return {
+    exito: `Si hay una cuenta con ${email}, te mandamos un email con un link para elegir una contraseña nueva. Abrilo en este mismo navegador. Si no llega en unos minutos, revisá la carpeta de spam.`,
+  };
+}
+
+export async function elegirNuevaContrasena(_anterior: EstadoFormulario, datos: FormData): Promise<EstadoFormulario> {
+  const contrasena = leerTexto(datos, "contrasena");
+  const repetida = leerTexto(datos, "contrasena_repetida");
+  if (contrasena.length < LARGO_MINIMO_CONTRASENA) {
+    return { error: `La contraseña tiene que tener al menos ${LARGO_MINIMO_CONTRASENA} caracteres.` };
+  }
+  if (contrasena !== repetida) return { error: "Las dos contraseñas no son iguales." };
+
+  const supabase = await crearClienteServidor();
+  const { error } = await supabase.auth.updateUser({ password: contrasena });
+  if (error) return { error: traducirErrorAuth(error) };
+  return { exito: "Listo, cambiaste tu contraseña. La próxima vez ingresá con la nueva." };
+}
+
 export async function salir() {
   const supabase = await crearClienteServidor();
   const { error } = await supabase.auth.signOut({ scope: "local" }); // Solo en este navegador.
