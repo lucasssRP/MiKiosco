@@ -38,6 +38,26 @@ Leé también `AGENTS.md`: esta versión de Next.js puede tener cambios respecto
 - **Todas las tablas llevan `kiosco_id` y seguridad por fila (RLS)**, aunque ahora haya un solo kiosco.
 - **Evitá dependencias innecesarias.** Entre simple y completo, elegí simple.
 
+## Base de datos (módulo de fiado)
+
+El SQL está en `supabase/migrations/` (se aplica pegándolo en el SQL Editor de Supabase, en orden; ver `supabase/COMO_APLICAR.md`). Las pruebas están en `supabase/pruebas/pruebas_fiado.sql`: corren todo como dos usuarios distintos y al final deshacen los datos. Si cambiás la base, agregá una migración nueva (no edites las viejas) y volvé a correr las pruebas.
+
+### Tablas
+
+- **kioscos:** `id`, `nombre`, `dueno_id` (usuario de Supabase Auth; uno por usuario, por defecto el logueado), `creado_en`.
+- **clientes:** `id`, `kiosco_id`, `nombre` (obligatorio), `telefono`, `nota`, `activo` (false = archivado), `creado_en`.
+- **movimientos:** `id`, `kiosco_id`, `cliente_id`, `tipo` (`fiado` o `pago`), `monto_centavos` (bigint > 0), `nota`, `fecha`, `anulado_en` (vacío = vigente), `motivo_anulacion`.
+- **saldos_clientes (vista):** por cliente, `total_fiado_centavos`, `total_pagado_centavos` y `saldo_centavos` (fiados menos pagos, sin anulados). Usa `security_invoker`, así respeta la RLS de quien consulta.
+
+### Reglas que hace cumplir la base
+
+- RLS activada en todo. Cada usuario logueado ve y modifica solo su kiosco. `anon` no tiene acceso. Los permisos (grants) son explícitos porque el proyecto no da acceso automático a tablas nuevas.
+- Un movimiento solo puede ser de un cliente del mismo kiosco (clave foránea a `clientes (id, kiosco_id)`).
+- Movimientos: no se borran ni se editan (trigger, vale incluso para el administrador). Para anular: `update movimientos set motivo_anulacion = '...', anulado_en = now() where id = ...`. La base pone la hora y la anulación no se puede deshacer.
+- Clientes y kioscos no se borran. Los clientes se archivan con `activo = false`. Un cliente no puede cambiar de kiosco.
+- Los usuarios solo pueden escribir ciertas columnas (por ejemplo, no pueden elegir `id`, `creado_en` ni crear un movimiento ya anulado).
+- La web usa solo la clave pública (publishable). La clave secreta (service_role) nunca va en el código.
+
 ## Forma de trabajo
 
 1. Antes de escribir código, mostrá un plan en pasos chicos y esperá el OK.
