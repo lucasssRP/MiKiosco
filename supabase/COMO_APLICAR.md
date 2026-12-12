@@ -44,3 +44,14 @@ no tienen que aparecer usuarios `prueba-a@mikiosco.test` ni `prueba-b@mikiosco.t
 
 Ojo: la base no deja borrar kioscos, clientes ni movimientos (es a propósito). Por eso las
 pruebas nunca guardan nada de verdad.
+
+## 4. Pruebas con cuentas reales (paso 3: login)
+
+Sirven para comprobar la seguridad con usuarios creados desde la web, no inventados.
+
+1. En la web, creá 2 cuentas (por ejemplo `tuemail+prueba1@gmail.com` y `tuemail+prueba2@gmail.com`)
+   y en cada una creá su kiosco.
+2. SQL Editor > **New query**, pegá todo `supabase/pruebas/pruebas_cuentas_reales.sql` y tocá **Run**.
+3. Aparecen 6 pruebas por cada cuenta con kiosco. Tienen que decir todas **OK**.
+
+Igual que el otro script, no guarda nada: al final deshace todo.
