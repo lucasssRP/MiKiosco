@@ -1,4 +1,5 @@
 import "server-only";
+import { io } from "next/cache";
 import { cookies } from "next/headers";
 import { createServerClient } from "@supabase/ssr";
 import { leerConfigSupabase } from "../configSupabase";
@@ -9,6 +10,8 @@ import { leerConfigSupabase } from "../configSupabase";
 export async function crearClienteServidor() {
   // Primero las cookies: así, al armar la web (build), estas páginas quedan para cada pedido.
   const almacenCookies = await cookies();
+  // Avisa a Next que sigue una consulta (Supabase usa la hora actual para revisar la sesión).
+  await io();
   const config = leerConfigSupabase();
   if (!config) {
     throw new Error("Faltan las claves de Supabase. Copiá .env.example como .env.local y completalo.");

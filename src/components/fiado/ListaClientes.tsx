@@ -96,7 +96,7 @@ function FilaCliente({ cliente, elegido }: { cliente: ClienteConSaldo; elegido: 
       >
         <span className="min-w-0 truncate font-semibold">
           {cliente.nombre}
-          {!cliente.activo && <span className="ml-2 text-base font-normal text-gray-600">(archivado)</span>}
+          {!cliente.activo && <span className="text-base font-normal text-gray-600"> (archivado)</span>}
         </span>
         <span className={`shrink-0 font-bold ${colorSaldo}`}>
           {saldoCentavos < 0 ? `A favor ${formatearPesos(-saldoCentavos)}` : formatearPesos(saldoCentavos)}
