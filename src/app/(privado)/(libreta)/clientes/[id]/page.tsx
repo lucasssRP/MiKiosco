@@ -2,12 +2,15 @@ import { Suspense } from "react";
 import { notFound } from "next/navigation";
 import { BotonLink, claseBoton } from "@/components/Botones";
 import { AnotarMovimiento } from "@/components/fiado/AnotarMovimiento";
+import { BotonAnular } from "@/components/fiado/BotonAnular";
 import { Historial } from "@/components/fiado/Historial";
 import { Panel } from "@/components/fiado/Panel";
 import { SaldoCliente } from "@/components/fiado/SaldoCliente";
 import { desarchivarCliente } from "@/lib/acciones/clientes";
 import { obtenerCliente } from "@/lib/datos/clientes";
-import { LARGO_MAXIMO_NOTA_MOVIMIENTO, listarMovimientos } from "@/lib/datos/movimientos";
+import { LARGO_MAXIMO_MOTIVO, LARGO_MAXIMO_NOTA_MOVIMIENTO, listarMovimientos } from "@/lib/datos/movimientos";
+import { formatearFecha } from "@/lib/fechas";
+import { formatearPesos } from "@/lib/montos";
 import { calcularSaldo } from "@/lib/saldos";
 
 async function Contenido({ params }: { params: PageProps<"/clientes/[id]">["params"] }) {
@@ -51,7 +54,16 @@ async function Contenido({ params }: { params: PageProps<"/clientes/[id]">["para
 
       <section className="flex flex-col gap-3">
         <h2 className="text-2xl font-bold">Movimientos</h2>
-        <Historial movimientos={movimientos} />
+        <Historial
+          movimientos={movimientos}
+          accion={(m) => (
+            <BotonAnular
+              movimientoId={m.id}
+              largoMotivo={LARGO_MAXIMO_MOTIVO}
+              descripcion={`${m.tipo === "fiado" ? "Fiado" : "Pago"} de ${formatearPesos(m.monto_centavos)} del ${formatearFecha(m.fecha)}${m.nota ? ` (${m.nota})` : ""}.`}
+            />
+          )}
+        />
       </section>
     </Panel>
   );
