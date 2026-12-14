@@ -17,6 +17,9 @@ test("crear, editar, buscar y archivar clientes", async ({ page }) => {
   await crearCliente(page, { nombre: "PRUEBA José Pérez", telefono: "11 5555-0000", nota: "Paga los viernes" });
   await expect(page.getByText("Tel.: 11 5555-0000")).toBeVisible();
   await expect(page.getByText("Paga los viernes")).toBeVisible();
+  await expect(page.getByText("Está al día")).toBeVisible();
+  await expect(page.getByTestId("saldo-cliente")).toHaveText("$ 0");
+  await expect(page.getByText("Todavía no hay movimientos.")).toBeVisible();
   await crearCliente(page, { nombre: "PRUEBA La del 3ro" });
 
   const lista = listaClientes(page);

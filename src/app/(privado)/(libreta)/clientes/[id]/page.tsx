@@ -1,14 +1,19 @@
 import { Suspense } from "react";
 import { notFound } from "next/navigation";
 import { BotonLink, claseBoton } from "@/components/Botones";
+import { Historial } from "@/components/fiado/Historial";
 import { Panel } from "@/components/fiado/Panel";
+import { SaldoCliente } from "@/components/fiado/SaldoCliente";
 import { desarchivarCliente } from "@/lib/acciones/clientes";
 import { obtenerCliente } from "@/lib/datos/clientes";
+import { listarMovimientos } from "@/lib/datos/movimientos";
+import { calcularSaldo } from "@/lib/saldos";
 
 async function Contenido({ params }: { params: PageProps<"/clientes/[id]">["params"] }) {
   const { id } = await params;
-  const cliente = await obtenerCliente(id);
+  const [cliente, movimientos] = await Promise.all([obtenerCliente(id), listarMovimientos(id)]);
   if (!cliente) notFound();
+  const saldo = calcularSaldo(movimientos);
 
   return (
     <Panel>
@@ -37,6 +42,12 @@ async function Contenido({ params }: { params: PageProps<"/clientes/[id]">["para
         </div>
       )}
 
+      <SaldoCliente saldo={saldo} />
+
+      <section className="flex flex-col gap-3">
+        <h2 className="text-2xl font-bold">Movimientos</h2>
+        <Historial movimientos={movimientos} />
+      </section>
     </Panel>
   );
 }
