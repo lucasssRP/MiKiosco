@@ -27,8 +27,6 @@ pasando. Además corrí las pruebas de seguridad de la base contra un Supabase l
 
 ## Decisiones que tomé por mi cuenta (para revisar)
 
-- **Base del trabajo:** construí arriba del PR 3 (login y alta del kiosco), que todavía no está
-  mergeado. Por eso el PR del fiado apunta a esa rama: conviene mergear primero el PR 3.
 - **"Lo que te deben"** suma solo las deudas. Un cliente con saldo a favor no achica el total.
   Los archivados que deben **sí** cuentan (la plata se sigue debiendo), y abajo del total aparece
   "Incluye $ X de clientes archivados".
