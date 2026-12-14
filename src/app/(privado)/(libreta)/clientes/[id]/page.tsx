@@ -29,17 +29,18 @@ async function Contenido({ params }: { params: PageProps<"/clientes/[id]">["para
           {cliente.telefono && <p className="text-xl text-gray-700">Tel.: {cliente.telefono}</p>}
           {cliente.nota && <p className="text-xl text-gray-700">{cliente.nota}</p>}
         </div>
-        <BotonLink href={`/clientes/${cliente.id}/editar`} variante="secundario">
-          Editar
-        </BotonLink>
+        <div className="flex flex-wrap items-start gap-3">
+          <RecordarPorWhatsApp
+            nombreCliente={cliente.nombre}
+            nombreKiosco={kiosco.nombre}
+            telefono={cliente.telefono}
+            saldoCentavos={saldo.saldoCentavos}
+          />
+          <BotonLink href={`/clientes/${cliente.id}/editar`} variante="secundario">
+            Editar
+          </BotonLink>
+        </div>
       </div>
-
-      <RecordarPorWhatsApp
-        nombreCliente={cliente.nombre}
-        nombreKiosco={kiosco.nombre}
-        telefono={cliente.telefono}
-        saldoCentavos={saldo.saldoCentavos}
-      />
 
       {!cliente.activo && (
         <div className="flex flex-wrap items-center gap-4 rounded-xl border-2 border-amber-600 bg-amber-50 p-4 text-lg text-amber-950">

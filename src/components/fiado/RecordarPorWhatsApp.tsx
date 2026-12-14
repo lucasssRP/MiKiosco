@@ -20,7 +20,7 @@ export function RecordarPorWhatsApp({
 
   if (motivo || !numero.ok) {
     return (
-      <div className="flex flex-col gap-1">
+      <div className="flex max-w-xs flex-col gap-1">
         <button type="button" disabled aria-describedby="motivo-whatsapp" className={claseBoton("whatsapp")}>
           Recordar por WhatsApp
         </button>

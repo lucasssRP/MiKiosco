@@ -58,6 +58,23 @@ El SQL está en `supabase/migrations/` (se aplica pegándolo en el SQL Editor de
 - Los usuarios solo pueden escribir ciertas columnas (por ejemplo, no pueden elegir `id`, `creado_en` ni crear un movimiento ya anulado).
 - La web usa solo la clave pública (publishable). La clave secreta (service_role) nunca va en el código.
 
+## Estructura del código
+
+- `src/app/(publico)/`: pantallas sin sesión (ingresar, crear cuenta, olvidé mi contraseña).
+- `src/app/(privado)/`: pantallas con sesión. `bienvenida` crea el kiosco.
+- `src/app/(privado)/(libreta)/`: la libreta de fiado. El `layout.tsx` muestra la lista de clientes a la izquierda y cada página va a la derecha: `page.tsx` (inicio), `clientes/nuevo`, `clientes/[id]` (detalle) y `clientes/[id]/editar`.
+- `src/components/`: piezas reutilizables (`Botones.tsx`, `Formulario.tsx`) y las del fiado en `components/fiado/`.
+- `src/lib/datos/`: lectura y escritura en Supabase (solo servidor). `src/lib/acciones/`: acciones de los formularios (validan y llaman a `datos`).
+- `src/lib/montos.ts`, `saldos.ts`, `whatsapp.ts`, `fechas.ts`: lógica pura, sin dependencias, con pruebas.
+- Montos: el usuario escribe en formato argentino ("18.500", "1.234,50"); se convierte con `textoACentavos` y se muestra con `formatearPesos`.
+
+## Pruebas automáticas
+
+- `npm test`: lógica de montos, saldos, WhatsApp y fechas (`pruebas/unidad/`, con el probador de Node).
+- `npm run e2e`: punta a punta con Playwright (`pruebas/e2e/`). Solo corre contra un Supabase **local** (Docker), nunca contra el real. Ver `pruebas/COMO_PROBAR.md`.
+- Antes de cada commit: `npm run lint`, `npm run build`, `npm test` y `npm run e2e`.
+- El registro de avance y decisiones está en `PROGRESO.md`.
+
 ## Forma de trabajo
 
 1. Antes de escribir código, mostrá un plan en pasos chicos y esperá el OK.
