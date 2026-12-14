@@ -1,0 +1,53 @@
+// Cálculo del saldo de un cliente a partir de sus movimientos (el "libro").
+// Regla: saldo = fiados − pagos, sin contar los anulados. No se guarda en ningún lado:
+// siempre se calcula. La vista saldos_clientes de la base hace la misma cuenta.
+
+export type MovimientoParaSaldo = {
+  tipo: "fiado" | "pago";
+  monto_centavos: number;
+  anulado_en: string | null;
+};
+
+export type Saldo = { totalFiadoCentavos: number; totalPagadoCentavos: number; saldoCentavos: number };
+
+export function calcularSaldo(movimientos: MovimientoParaSaldo[]): Saldo {
+  let totalFiadoCentavos = 0;
+  let totalPagadoCentavos = 0;
+  for (const m of movimientos) {
+    if (m.anulado_en) continue;
+    if (m.tipo === "fiado") totalFiadoCentavos += m.monto_centavos;
+    else totalPagadoCentavos += m.monto_centavos;
+  }
+  return { totalFiadoCentavos, totalPagadoCentavos, saldoCentavos: totalFiadoCentavos - totalPagadoCentavos };
+}
+
+// "Lo que te deben": suma solo los saldos positivos. Un cliente con saldo a favor
+// (pagó de más) no achica lo que te deben los demás.
+export function totalLoQueTeDeben(saldosCentavos: number[]): number {
+  return saldosCentavos.reduce((total, saldo) => (saldo > 0 ? total + saldo : total), 0);
+}
+
+// Orden de la lista: primero el que más debe; a igual deuda, por nombre.
+export function ordenarPorDeuda<T extends { nombre: string; saldoCentavos: number }>(clientes: T[]): T[] {
+  return [...clientes].sort(
+    (a, b) => b.saldoCentavos - a.saldoCentavos || a.nombre.localeCompare(b.nombre, "es", { sensitivity: "base" }),
+  );
+}
+
+// Para el buscador: sin mayúsculas ni tildes ("José" se encuentra escribiendo "jose").
+export function normalizarParaBuscar(texto: string): string {
+  return texto
+    .normalize("NFD")
+    .replace(/[̀-ͯ]/g, "")
+    .toLowerCase()
+    .trim();
+}
+
+// ¿El cliente coincide con lo buscado? Busca en el nombre y en las cifras del teléfono.
+export function coincideBusqueda(cliente: { nombre: string; telefono: string | null }, busqueda: string): boolean {
+  const buscado = normalizarParaBuscar(busqueda);
+  if (!buscado) return true;
+  if (normalizarParaBuscar(cliente.nombre).includes(buscado)) return true;
+  const cifras = buscado.replace(/\D/g, "");
+  return cifras.length >= 3 && (cliente.telefono ?? "").replace(/\D/g, "").includes(cifras);
+}
