@@ -1,12 +1,13 @@
 import { Suspense } from "react";
 import { notFound } from "next/navigation";
 import { BotonLink, claseBoton } from "@/components/Botones";
+import { AnotarMovimiento } from "@/components/fiado/AnotarMovimiento";
 import { Historial } from "@/components/fiado/Historial";
 import { Panel } from "@/components/fiado/Panel";
 import { SaldoCliente } from "@/components/fiado/SaldoCliente";
 import { desarchivarCliente } from "@/lib/acciones/clientes";
 import { obtenerCliente } from "@/lib/datos/clientes";
-import { listarMovimientos } from "@/lib/datos/movimientos";
+import { LARGO_MAXIMO_NOTA_MOVIMIENTO, listarMovimientos } from "@/lib/datos/movimientos";
 import { calcularSaldo } from "@/lib/saldos";
 
 async function Contenido({ params }: { params: PageProps<"/clientes/[id]">["params"] }) {
@@ -43,6 +44,10 @@ async function Contenido({ params }: { params: PageProps<"/clientes/[id]">["para
       )}
 
       <SaldoCliente saldo={saldo} />
+
+      {cliente.activo && (
+        <AnotarMovimiento key={cliente.id} clienteId={cliente.id} largoNota={LARGO_MAXIMO_NOTA_MOVIMIENTO} />
+      )}
 
       <section className="flex flex-col gap-3">
         <h2 className="text-2xl font-bold">Movimientos</h2>

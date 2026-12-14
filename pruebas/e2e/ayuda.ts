@@ -34,3 +34,23 @@ export function listaClientes(page: Page) {
 export function totalTeDeben(page: Page) {
   return page.getByTestId("total-te-deben");
 }
+
+// Anota un fiado o un pago desde la ficha del cliente, guardando con Enter.
+export async function anotar(page: Page, tipo: "fiado" | "pago", monto: string, nota?: string) {
+  const boton = tipo === "fiado" ? "Anotar fiado" : "Registrar pago";
+  await page.getByRole("button", { name: boton }).filter({ visible: true }).click();
+  const formulario = page.getByRole("form", { name: boton }).filter({ visible: true });
+  await expect(formulario.getByLabel("Monto en pesos")).toBeFocused();
+  await formulario.getByLabel("Monto en pesos").fill(monto);
+  if (nota) await formulario.getByLabel("Nota (opcional)").fill(nota);
+  await formulario.getByLabel("Monto en pesos").press("Enter");
+  await expect(formulario).toBeHidden();
+}
+
+export function saldoCliente(page: Page) {
+  return page.getByTestId("saldo-cliente").filter({ visible: true });
+}
+
+export function movimientos(page: Page) {
+  return page.getByTestId("movimiento").filter({ visible: true });
+}
