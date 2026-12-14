@@ -7,11 +7,12 @@ import { leerConfigSupabase } from "../configSupabase";
 // La sesión del usuario viaja en cookies, así el servidor sabe quién está logueado.
 // Hay que crear una nueva en cada pedido: nunca se comparte entre usuarios.
 export async function crearClienteServidor() {
+  // Primero las cookies: así, al armar la web (build), estas páginas quedan para cada pedido.
+  const almacenCookies = await cookies();
   const config = leerConfigSupabase();
   if (!config) {
     throw new Error("Faltan las claves de Supabase. Copiá .env.example como .env.local y completalo.");
   }
-  const almacenCookies = await cookies();
 
   return createServerClient(config.url, config.clavePublica, {
     cookies: {

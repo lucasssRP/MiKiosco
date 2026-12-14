@@ -1,22 +1,11 @@
-import { Suspense } from "react";
-import { exigirKiosco } from "@/lib/datos/kioscos";
-
-async function Contenido() {
-  const kiosco = await exigirKiosco(); // Si todavía no tiene kiosco, lo manda a la bienvenida.
-  return (
-    <>
-      <h1 className="text-5xl font-bold">{kiosco.nombre}</h1>
-      <p className="text-2xl text-gray-700">Acá vas a ver tu libreta de fiado</p>
-    </>
-  );
-}
-
+// Inicio: a la izquierda está la lista; a la derecha, una ayuda hasta que elijas un cliente.
 export default function Inicio() {
   return (
-    <main className="flex flex-1 flex-col items-center justify-center gap-6 p-8 text-center">
-      <Suspense fallback={<p className="text-xl">Cargando…</p>}>
-        <Contenido />
-      </Suspense>
-    </main>
+    <div className="flex h-full flex-col items-center justify-center gap-4 p-8 text-center">
+      <p className="text-3xl font-bold">Elegí un cliente de la lista</p>
+      <p className="max-w-xl text-xl text-gray-700">
+        Ahí vas a ver cuánto te debe, sus movimientos, y vas a poder anotar un fiado o registrar un pago.
+      </p>
+    </div>
   );
 }
