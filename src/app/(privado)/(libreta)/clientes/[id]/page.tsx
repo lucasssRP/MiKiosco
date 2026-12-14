@@ -5,9 +5,11 @@ import { AnotarMovimiento } from "@/components/fiado/AnotarMovimiento";
 import { BotonAnular } from "@/components/fiado/BotonAnular";
 import { Historial } from "@/components/fiado/Historial";
 import { Panel } from "@/components/fiado/Panel";
+import { RecordarPorWhatsApp } from "@/components/fiado/RecordarPorWhatsApp";
 import { SaldoCliente } from "@/components/fiado/SaldoCliente";
 import { desarchivarCliente } from "@/lib/acciones/clientes";
 import { obtenerCliente } from "@/lib/datos/clientes";
+import { exigirKiosco } from "@/lib/datos/kioscos";
 import { LARGO_MAXIMO_MOTIVO, LARGO_MAXIMO_NOTA_MOVIMIENTO, listarMovimientos } from "@/lib/datos/movimientos";
 import { formatearFecha } from "@/lib/fechas";
 import { formatearPesos } from "@/lib/montos";
@@ -15,7 +17,7 @@ import { calcularSaldo } from "@/lib/saldos";
 
 async function Contenido({ params }: { params: PageProps<"/clientes/[id]">["params"] }) {
   const { id } = await params;
-  const [cliente, movimientos] = await Promise.all([obtenerCliente(id), listarMovimientos(id)]);
+  const [kiosco, cliente, movimientos] = await Promise.all([exigirKiosco(), obtenerCliente(id), listarMovimientos(id)]);
   if (!cliente) notFound();
   const saldo = calcularSaldo(movimientos);
 
@@ -31,6 +33,13 @@ async function Contenido({ params }: { params: PageProps<"/clientes/[id]">["para
           Editar
         </BotonLink>
       </div>
+
+      <RecordarPorWhatsApp
+        nombreCliente={cliente.nombre}
+        nombreKiosco={kiosco.nombre}
+        telefono={cliente.telefono}
+        saldoCentavos={saldo.saldoCentavos}
+      />
 
       {!cliente.activo && (
         <div className="flex flex-wrap items-center gap-4 rounded-xl border-2 border-amber-600 bg-amber-50 p-4 text-lg text-amber-950">
