@@ -40,7 +40,7 @@ Leé también `AGENTS.md`: esta versión de Next.js puede tener cambios respecto
 
 ## Base de datos (módulo de fiado)
 
-El SQL está en `supabase/migrations/` (se aplica pegándolo en el SQL Editor de Supabase, en orden; ver `supabase/COMO_APLICAR.md`). Las pruebas están en `supabase/pruebas/pruebas_fiado.sql`: corren todo como dos usuarios distintos y al final deshacen los datos. Si cambiás la base, agregá una migración nueva (no edites las viejas) y volvé a correr las pruebas.
+El SQL está en `supabase/migrations/` (se aplica pegándolo en el SQL Editor de Supabase, en orden; ver `supabase/COMO_APLICAR.md`). Las pruebas están en `supabase/pruebas/`: `pruebas_fiado.sql` corre todo como dos usuarios inventados y `pruebas_cuentas_reales.sql` hace lo mismo con las cuentas creadas desde la web. Los dos deshacen todo al final. Si cambiás la base, agregá una migración nueva (no edites las viejas) y volvé a correr las pruebas.
 
 ### Tablas
 
@@ -57,6 +57,40 @@ El SQL está en `supabase/migrations/` (se aplica pegándolo en el SQL Editor de
 - Clientes y kioscos no se borran. Los clientes se archivan con `activo = false`. Un cliente no puede cambiar de kiosco.
 - Los usuarios solo pueden escribir ciertas columnas (por ejemplo, no pueden elegir `id`, `creado_en` ni crear un movimiento ya anulado).
 - La web usa solo la clave pública (publishable). La clave secreta (service_role) nunca va en el código.
+
+## Login y alta del kiosco
+
+Supabase Auth con email y contraseña, usando `@supabase/ssr`. La sesión se guarda en cookies, así el servidor sabe quién está logueado.
+
+### Archivos principales
+
+- `src/proxy.ts` + `src/lib/supabase/proxy.ts`: en Next.js 16 el "middleware" se llama **proxy**. Corre antes de cada página: renueva la sesión, manda a `/ingresar` a quien no ingresó y manda al inicio a quien ya ingresó y abre `/ingresar` o `/crear-cuenta`. Las rutas públicas están en `RUTAS_PUBLICAS`.
+- `src/lib/supabase/servidor.ts`: conexión a Supabase para el servidor. Se crea una nueva en cada pedido.
+- `src/lib/sesion.ts`: `obtenerUsuario()` y `exigirUsuario()`. Usan `getClaims()`, que verifica la firma del token (no usar `getSession()` para decidir permisos). **Cada página privada vuelve a llamar a `exigirUsuario()`** (o a `exigirKiosco()`): no alcanza con el proxy.
+- `src/lib/datos/kioscos.ts`: `obtenerMiKiosco()`, `exigirKiosco()` (manda a `/bienvenida` si no tiene) y `crearMiKiosco()`. No filtra por dueño: lo hace la RLS.
+- `src/lib/acciones/`: acciones de formularios (corren en el servidor): crear cuenta, ingresar, salir, pedir recuperación, elegir contraseña nueva, crear kiosco.
+- `src/lib/erroresAuth.ts`: traduce los códigos de error de Supabase a mensajes en español. Nunca mostrar el error técnico.
+- `src/components/Formulario.tsx`: `Campo`, `BotonPrincipal` y `MensajeFormulario`, reutilizables.
+
+### Pantallas
+
+- Públicas, en `src/app/(publico)/`: `/ingresar`, `/crear-cuenta` y `/olvide-mi-contrasena`.
+- Privadas, en `src/app/(privado)/`: su layout tiene la barra con el email y el botón **Salir**. Son `/` (la libreta de fiado, ver abajo), `/bienvenida` (crear el kiosco, solo el nombre) y `/nueva-contrasena`.
+- Links de los emails: `/auth/confirmar` (confirmar cuenta) y `/auth/recuperar` (recuperar contraseña). Cambian el código del link por una sesión. Si el link venció, mandan a `/auth/link-vencido`. El link tiene que abrirse en el mismo navegador donde se pidió.
+
+### Reglas
+
+- Contraseña de 8 caracteres como mínimo (`LARGO_MINIMO_CONTRASENA`; también configurado en Supabase).
+- Un kiosco por usuario: lo garantiza la base (`dueno_id` único). Si se intenta crear otro, la base devuelve el error `23505` y la web muestra "Ya tenés un kiosco creado".
+- "Salir" cierra la sesión solo en ese navegador.
+- Con cache components activado, todo lo que lee la sesión va dentro de `<Suspense>`.
+
+### Configuración de Supabase (panel)
+
+- Authentication → Sign In / Providers: Email activado, "Confirm email" **apagado mientras probamos** (prenderlo antes de usarlo con clientes reales) y contraseña mínima de 8.
+- Authentication → URL Configuration: Site URL `http://localhost:3000` y Redirect URLs `http://localhost:3000/**`. Cuando se haga el deploy en Vercel, agregar esa URL también.
+- Email gratis de Supabase: solo manda a los emails del equipo del proyecto, 2 por hora, y no se pueden cambiar los textos (llegan en inglés). Para clientes reales va a hacer falta un servicio de email propio (SMTP).
+- Para probar con varias cuentas sin mandar emails: `tuemail+prueba1@gmail.com`, `tuemail+prueba2@gmail.com`, etc. Supabase rechaza dominios inventados como `test.com`.
 
 ## Estructura del código
 
