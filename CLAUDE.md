@@ -75,7 +75,7 @@ Supabase Auth con email y contraseña, usando `@supabase/ssr`. La sesión se gua
 ### Pantallas
 
 - Públicas, en `src/app/(publico)/`: `/ingresar`, `/crear-cuenta` y `/olvide-mi-contrasena`.
-- Privadas, en `src/app/(privado)/`: su layout tiene la barra con el email y el botón **Salir**. Son `/` (inicio con el nombre del kiosco), `/bienvenida` (crear el kiosco, solo el nombre) y `/nueva-contrasena`.
+- Privadas, en `src/app/(privado)/`: su layout tiene la barra con el email y el botón **Salir**. Son `/` (la libreta de fiado, ver abajo), `/bienvenida` (crear el kiosco, solo el nombre) y `/nueva-contrasena`.
 - Links de los emails: `/auth/confirmar` (confirmar cuenta) y `/auth/recuperar` (recuperar contraseña). Cambian el código del link por una sesión. Si el link venció, mandan a `/auth/link-vencido`. El link tiene que abrirse en el mismo navegador donde se pidió.
 
 ### Reglas
@@ -91,6 +91,23 @@ Supabase Auth con email y contraseña, usando `@supabase/ssr`. La sesión se gua
 - Authentication → URL Configuration: Site URL `http://localhost:3000` y Redirect URLs `http://localhost:3000/**`. Cuando se haga el deploy en Vercel, agregar esa URL también.
 - Email gratis de Supabase: solo manda a los emails del equipo del proyecto, 2 por hora, y no se pueden cambiar los textos (llegan en inglés). Para clientes reales va a hacer falta un servicio de email propio (SMTP).
 - Para probar con varias cuentas sin mandar emails: `tuemail+prueba1@gmail.com`, `tuemail+prueba2@gmail.com`, etc. Supabase rechaza dominios inventados como `test.com`.
+
+## Estructura del código
+
+- `src/app/(publico)/`: pantallas sin sesión (ingresar, crear cuenta, olvidé mi contraseña).
+- `src/app/(privado)/`: pantallas con sesión. `bienvenida` crea el kiosco.
+- `src/app/(privado)/(libreta)/`: la libreta de fiado. El `layout.tsx` muestra la lista de clientes a la izquierda y cada página va a la derecha: `page.tsx` (inicio), `clientes/nuevo`, `clientes/[id]` (detalle) y `clientes/[id]/editar`.
+- `src/components/`: piezas reutilizables (`Botones.tsx`, `Formulario.tsx`) y las del fiado en `components/fiado/`.
+- `src/lib/datos/`: lectura y escritura en Supabase (solo servidor). `src/lib/acciones/`: acciones de los formularios (validan y llaman a `datos`).
+- `src/lib/montos.ts`, `saldos.ts`, `whatsapp.ts`, `fechas.ts`: lógica pura, sin dependencias, con pruebas.
+- Montos: el usuario escribe en formato argentino ("18.500", "1.234,50"); se convierte con `textoACentavos` y se muestra con `formatearPesos`.
+
+## Pruebas automáticas
+
+- `npm test`: lógica de montos, saldos, WhatsApp y fechas (`pruebas/unidad/`, con el probador de Node).
+- `npm run e2e`: punta a punta con Playwright (`pruebas/e2e/`). Solo corre contra un Supabase **local** (Docker), nunca contra el real. Ver `pruebas/COMO_PROBAR.md`.
+- Antes de cada commit: `npm run lint`, `npm run build`, `npm test` y `npm run e2e`.
+- El registro de avance y decisiones está en `PROGRESO.md`.
 
 ## Forma de trabajo
 

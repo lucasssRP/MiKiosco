@@ -1,0 +1,79 @@
+import { test } from "node:test";
+import assert from "node:assert/strict";
+import { aCentavos, formatearPesos, MONTO_MAXIMO_CENTAVOS, textoACentavos } from "../../src/lib/montos.ts";
+
+function centavos(texto: string) {
+  const r = textoACentavos(texto);
+  assert.ok(r.ok, `"${texto}" debería ser válido, dio: ${!r.ok && r.error}`);
+  return r.centavos;
+}
+
+function error(texto: string) {
+  const r = textoACentavos(texto);
+  assert.ok(!r.ok, `"${texto}" debería dar error`);
+  return r.error;
+}
+
+test("lee montos en formato argentino y los pasa a centavos", () => {
+  assert.equal(centavos("18500"), 1_850_000);
+  assert.equal(centavos("18.500"), 1_850_000);
+  assert.equal(centavos("$ 18.500"), 1_850_000);
+  assert.equal(centavos("$18.500"), 1_850_000);
+  assert.equal(centavos("1.234.567"), 123_456_700);
+  assert.equal(centavos("1.234,50"), 123_450);
+  assert.equal(centavos("18500,5"), 1_850_050);
+  assert.equal(centavos("0,50"), 50);
+  assert.equal(centavos(",75"), 75);
+  assert.equal(centavos(" 700 "), 70_000);
+  assert.equal(centavos("1500.5"), 150_050);
+  assert.equal(centavos("1500.25"), 150_025);
+  assert.equal(centavos("1"), 100);
+});
+
+test("los montos siempre son enteros (sin errores de decimales)", () => {
+  for (const texto of ["0,10", "0,20", "0,30", "19,99", "1.000,01", "123,45"]) {
+    assert.ok(Number.isInteger(centavos(texto)), texto);
+  }
+  assert.equal(centavos("0,10") + centavos("0,20"), centavos("0,30"));
+});
+
+test("rechaza montos vacíos, cero, negativos o mal escritos", () => {
+  assert.match(error(""), /Escribí el monto/);
+  assert.match(error("   "), /Escribí el monto/);
+  assert.match(error("0"), /mayor que cero/);
+  assert.match(error("0,00"), /mayor que cero/);
+  for (const texto of ["-500", "abc", "12a", "1,2,3", "1,234", "1.2345", "18.50.0", "1.5000,00", "1e5"]) {
+    error(texto);
+  }
+});
+
+test("frena montos exagerados (un cero de más)", () => {
+  assert.equal(centavos("10.000.000"), MONTO_MAXIMO_CENTAVOS);
+  assert.match(error("10.000.001"), /máximo/);
+  assert.match(error("999999999999999"), /demasiado grande/);
+});
+
+test("muestra los montos con formato argentino", () => {
+  assert.equal(formatearPesos(1_850_000), "$ 18.500");
+  assert.equal(formatearPesos(0), "$ 0");
+  assert.equal(formatearPesos(100), "$ 1");
+  assert.equal(formatearPesos(150), "$ 1,50");
+  assert.equal(formatearPesos(5), "$ 0,05");
+  assert.equal(formatearPesos(123_456_789), "$ 1.234.567,89");
+  assert.equal(formatearPesos(-50_000), "-$ 500");
+  assert.equal(formatearPesos(99_900), "$ 999");
+  assert.equal(formatearPesos(100_000), "$ 1.000");
+});
+
+test("ida y vuelta: lo que se muestra se vuelve a leer igual", () => {
+  for (const c of [1, 99, 100, 150, 1_850_000, 123_456_789, MONTO_MAXIMO_CENTAVOS]) {
+    assert.equal(centavos(formatearPesos(c)), c);
+  }
+});
+
+test("convierte lo que devuelve la base a número entero", () => {
+  assert.equal(aCentavos("1850000"), 1_850_000);
+  assert.equal(aCentavos(150), 150);
+  assert.equal(aCentavos(null), 0);
+  assert.throws(() => aCentavos("1.5"));
+});

@@ -1,0 +1,71 @@
+import { test } from "node:test";
+import assert from "node:assert/strict";
+import {
+  calcularSaldo,
+  coincideBusqueda,
+  ordenarPorDeuda,
+  totalLoQueTeDeben,
+  type MovimientoParaSaldo,
+} from "../../src/lib/saldos.ts";
+
+const fiado = (monto: number, anulado = false): MovimientoParaSaldo => ({
+  tipo: "fiado",
+  monto_centavos: monto,
+  anulado_en: anulado ? "2026-12-14T10:00:00Z" : null,
+});
+const pago = (monto: number, anulado = false): MovimientoParaSaldo => ({ ...fiado(monto, anulado), tipo: "pago" });
+
+test("sin movimientos el saldo es cero", () => {
+  assert.deepEqual(calcularSaldo([]), { totalFiadoCentavos: 0, totalPagadoCentavos: 0, saldoCentavos: 0 });
+});
+
+test("saldo = fiados − pagos, sin contar anulados (mismo caso que las pruebas de la base)", () => {
+  // Juan: fía 1500 + 500, paga 700; un fiado de 300 y un pago de 200 se anulan... (acá solo el fiado)
+  const movimientos = [fiado(150000), fiado(50000), pago(70000), fiado(30000, true), pago(20000)];
+  assert.deepEqual(calcularSaldo(movimientos), {
+    totalFiadoCentavos: 200000,
+    totalPagadoCentavos: 90000,
+    saldoCentavos: 110000,
+  });
+});
+
+test("un pago anulado vuelve a sumar a la deuda", () => {
+  assert.equal(calcularSaldo([fiado(100000), pago(100000)]).saldoCentavos, 0);
+  assert.equal(calcularSaldo([fiado(100000), pago(100000, true)]).saldoCentavos, 100000);
+});
+
+test("si paga de más queda saldo a favor (negativo)", () => {
+  assert.equal(calcularSaldo([fiado(50000), pago(80000)]).saldoCentavos, -30000);
+});
+
+test("'Lo que te deben' suma solo las deudas, no los saldos a favor", () => {
+  assert.equal(totalLoQueTeDeben([]), 0);
+  assert.equal(totalLoQueTeDeben([1850000, 0, -30000, 150]), 1850150);
+});
+
+test("ordena por mayor deuda y, a igual deuda, por nombre", () => {
+  const ordenados = ordenarPorDeuda([
+    { nombre: "Zulema", saldoCentavos: 0 },
+    { nombre: "ana", saldoCentavos: 500 },
+    { nombre: "Beto", saldoCentavos: 90000 },
+    { nombre: "Álvaro", saldoCentavos: 0 },
+    { nombre: "Carla", saldoCentavos: -100 },
+  ]);
+  assert.deepEqual(
+    ordenados.map((c) => c.nombre),
+    ["Beto", "ana", "Álvaro", "Zulema", "Carla"],
+  );
+});
+
+test("el buscador ignora mayúsculas y tildes, y busca por teléfono", () => {
+  const jose = { nombre: "José Pérez", telefono: "11 5555-0000" };
+  assert.ok(coincideBusqueda(jose, ""));
+  assert.ok(coincideBusqueda(jose, "jose"));
+  assert.ok(coincideBusqueda(jose, "PEREZ"));
+  assert.ok(coincideBusqueda(jose, "  pér "));
+  assert.ok(coincideBusqueda(jose, "5555"));
+  assert.ok(coincideBusqueda(jose, "5555-00"));
+  assert.ok(!coincideBusqueda(jose, "maria"));
+  assert.ok(!coincideBusqueda(jose, "11")); // muy pocas cifras para buscar por teléfono
+  assert.ok(!coincideBusqueda({ nombre: "Sin tel", telefono: null }, "5555"));
+});

@@ -1,0 +1,100 @@
+import { expect, test } from "@playwright/test";
+import {
+  anotar,
+  crearCliente,
+  crearCuentaConKiosco,
+  listaClientes,
+  movimientos,
+  saldoCliente,
+  totalTeDeben,
+} from "./ayuda";
+
+test("anotar fiados y pagos actualiza el saldo, el total y el orden", async ({ page }) => {
+  await crearCuentaConKiosco(page);
+  await crearCliente(page, { nombre: "PRUEBA Ana" });
+  await anotar(page, "fiado", "2.000");
+  await crearCliente(page, { nombre: "PRUEBA Beto" });
+
+  await anotar(page, "fiado", "18.500", "Pan y leche");
+  await expect(page.getByText("Anotaste un fiado de $ 18.500.").filter({ visible: true })).toBeVisible();
+  await expect(saldoCliente(page)).toHaveText("$ 18.500");
+  await expect(page.getByText("Te debe", { exact: true }).filter({ visible: true })).toBeVisible();
+  await expect(totalTeDeben(page)).toHaveText("$ 20.500");
+
+  // Beto debe más que Ana: queda primero en la lista.
+  const filas = listaClientes(page).getByRole("link");
+  await expect(filas.nth(0)).toContainText("PRUEBA Beto");
+  await expect(filas.nth(0)).toContainText("$ 18.500");
+  await expect(filas.nth(1)).toContainText("PRUEBA Ana");
+
+  await anotar(page, "pago", "5000,50");
+  await expect(page.getByText("Registraste un pago de $ 5.000,50.").filter({ visible: true })).toBeVisible();
+  await expect(saldoCliente(page)).toHaveText("$ 13.499,50");
+  await expect(page.getByText("Fiado en total $ 18.500 · Pagó $ 5.000,50").filter({ visible: true })).toBeVisible();
+  await expect(totalTeDeben(page)).toHaveText("$ 15.499,50");
+
+  // Historial: el más nuevo primero.
+  await expect(movimientos(page)).toHaveCount(2);
+  await expect(movimientos(page).nth(0)).toContainText("Pago $ 5.000,50");
+  await expect(movimientos(page).nth(1)).toContainText("Fiado $ 18.500");
+  await expect(movimientos(page).nth(1)).toContainText("Pan y leche");
+
+  // Paga de más: queda saldo a favor, que no resta de lo que te deben los demás.
+  await anotar(page, "pago", "14.000");
+  await expect(page.getByText("Tiene a favor").filter({ visible: true })).toBeVisible();
+  await expect(saldoCliente(page)).toHaveText("$ 500,50");
+  await expect(totalTeDeben(page)).toHaveText("$ 2.000");
+  await expect(filas.nth(1)).toContainText("A favor $ 500,50");
+});
+
+test("el monto se valida y se puede anotar solo con el teclado", async ({ page }) => {
+  await crearCuentaConKiosco(page);
+  await crearCliente(page, { nombre: "PRUEBA Carla" });
+
+  // Atajo F: abre "Anotar fiado" con el cursor en el monto.
+  await page.getByRole("heading", { level: 1, name: "PRUEBA Carla" }).click();
+  await page.keyboard.press("f");
+  const formulario = page.getByRole("form", { name: "Anotar fiado" }).filter({ visible: true });
+  const monto = formulario.getByLabel("Monto en pesos");
+  await expect(monto).toBeFocused();
+
+  for (const [texto, error] of [
+    ["0", "El monto tiene que ser mayor que cero."],
+    ["abc", "El monto no se entiende"],
+    ["20.000.000", "El monto máximo es $ 10.000.000"],
+  ] as const) {
+    await monto.fill(texto);
+    await monto.press("Enter");
+    await expect(formulario.getByRole("alert")).toContainText(error);
+  }
+  await expect(movimientos(page)).toHaveCount(0);
+
+  // Escape cancela sin guardar.
+  await monto.press("Escape");
+  await expect(formulario).toBeHidden();
+
+  await page.keyboard.press("f");
+  await monto.fill("$ 1.250");
+  await monto.press("Enter");
+  await expect(saldoCliente(page)).toHaveText("$ 1.250");
+
+  // Atajo P: registrar pago.
+  await page.keyboard.press("p");
+  const pago = page.getByRole("form", { name: "Registrar pago" }).filter({ visible: true });
+  await pago.getByLabel("Monto en pesos").fill("250");
+  await pago.getByLabel("Monto en pesos").press("Enter");
+  await expect(saldoCliente(page)).toHaveText("$ 1.000");
+});
+
+test("a un cliente archivado no se le puede anotar", async ({ page }) => {
+  await crearCuentaConKiosco(page);
+  await crearCliente(page, { nombre: "PRUEBA Dani" });
+  await anotar(page, "fiado", "300");
+  await page.getByRole("link", { name: "Editar" }).filter({ visible: true }).click();
+  await page.getByRole("button", { name: "Archivar cliente" }).filter({ visible: true }).click();
+  await expect(page.getByText("Cliente archivado.").filter({ visible: true })).toBeVisible();
+  await expect(page.getByRole("button", { name: "Anotar fiado" }).filter({ visible: true })).toHaveCount(0);
+  // Lo que debe sigue contando en el total, con la aclaración.
+  await expect(totalTeDeben(page)).toHaveText("$ 300");
+  await expect(page.getByText("Incluye $ 300 de clientes archivados.").filter({ visible: true })).toBeVisible();
+});
