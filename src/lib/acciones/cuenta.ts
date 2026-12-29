@@ -19,7 +19,10 @@ function leerEmail(datos: FormData) {
 }
 
 // Dirección de la web (por ejemplo http://localhost:3000), para armar los links de los emails.
+// En la web publicada es siempre la dirección oficial: si saliera del pedido, alguien podría intentar
+// que el link de "recuperar contraseña" lleve a otra página.
 async function direccionWeb() {
+  if (process.env.DIRECCION_WEB) return process.env.DIRECCION_WEB;
   const h = await headers();
   const origen = h.get("origin");
   if (origen) return origen;
@@ -95,7 +98,14 @@ export async function elegirNuevaContrasena(_anterior: EstadoFormulario, datos: 
   const supabase = await crearClienteServidor();
   const { error } = await supabase.auth.updateUser({ password: contrasena });
   if (error) return { error: traducirErrorAuth(error) };
-  return { exito: "Listo, cambiaste tu contraseña. La próxima vez ingresá con la nueva." };
+
+  // Por si perdiste el celular o alguien sabía la contraseña anterior: cerramos las otras sesiones.
+  const { error: errorSesiones } = await supabase.auth.signOut({ scope: "others" });
+  if (errorSesiones) {
+    console.error("No se pudieron cerrar las otras sesiones:", errorSesiones.message);
+    return { exito: "Listo, cambiaste tu contraseña. No pudimos cerrar la sesión en tus otros dispositivos: probá cambiarla de nuevo en un rato." };
+  }
+  return { exito: "Listo, cambiaste tu contraseña. En tus otros dispositivos vas a tener que ingresar con la nueva (puede tardar hasta una hora en pedirla)." };
 }
 
 export async function salir() {

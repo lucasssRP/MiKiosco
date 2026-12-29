@@ -42,6 +42,9 @@ export function FormularioNuevaContrasena() {
         minLength={LARGO_MINIMO_CONTRASENA}
       />
       <BotonPrincipal textoEnviando="Guardando…">Guardar contraseña</BotonPrincipal>
+      <Link href="/" className="inline-flex min-h-11 items-center font-semibold text-azul underline">
+        Volver sin cambiarla
+      </Link>
     </form>
   );
 }

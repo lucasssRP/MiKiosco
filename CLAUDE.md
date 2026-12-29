@@ -16,7 +16,7 @@ El dueño del proyecto (Lucas) no programa mucho: explicale siempre en español 
 
 - Next.js (App Router) con TypeScript y Tailwind CSS. Código en `src/`.
 - Supabase (PostgreSQL + Auth).
-- Más adelante: deploy en Vercel.
+- Deploy en Netlify (ver "Deploy" más abajo).
 
 Leé también `AGENTS.md`: esta versión de Next.js puede tener cambios respecto de lo que conocés, y la documentación está en `node_modules/next/dist/docs/`.
 
@@ -25,7 +25,7 @@ Leé también `AGENTS.md`: esta versión de Next.js puede tener cambios respecto
 - **El diseño principal es el de celular** (390 x 844). Primero se diseña y se prueba ahí.
 - **En computadora tiene que seguir siendo usable** (desde `lg`, 1024 px): lista de clientes a la izquierda y detalle a la derecha, con los mismos colores y letra.
 - **App instalable (PWA):** la ficha es `src/app/manifest.ts`; los íconos (toldo de kiosco) están en `public/iconos/`, `src/app/icon.svg`, `apple-icon.png` y `favicon.ico`. No funciona sin internet (no hay service worker). `manifest.webmanifest` tiene que quedar afuera del proxy: el celular lo pide sin sesión.
-- **Deploy:** todavía no está hecho. Lo publica Lucas con su cuenta.
+- **Deploy:** en Netlify, con la cuenta de Lucas: https://mikiosco-hs2t.netlify.app. Se publica solo con cada cambio en `main`.
 - Layouts flexibles (flex y grid de Tailwind), componentes reutilizables y la lógica de datos separada de las pantallas.
 - Interfaz en español rioplatense simple ("Lo que te deben", "Anotar fiado", "Registrar pago"), texto grande y buen contraste.
 - Anotar un fiado tiene que poder hacerse en pocos toques y, en computadora, con el teclado (Enter guarda, Escape vuelve; en la cuenta, F abre fiado y P abre pago).
@@ -90,15 +90,23 @@ Supabase Auth con email y contraseña, usando `@supabase/ssr`. La sesión se gua
 
 - Contraseña de 8 caracteres como mínimo (`LARGO_MINIMO_CONTRASENA`; también configurado en Supabase).
 - Un kiosco por usuario: lo garantiza la base (`dueno_id` único). Si se intenta crear otro, la base devuelve el error `23505` y la web muestra "Ya tenés un kiosco creado".
-- "Salir" cierra la sesión solo en ese navegador.
+- "Salir" cierra la sesión solo en ese navegador. Cambiar la contraseña (desde "Mi kiosco") cierra las otras sesiones; el otro dispositivo puede tardar hasta una hora en notarlo.
+- Los links de los emails usan siempre la dirección oficial (`DIRECCION_WEB`, que `next.config.ts` toma de Netlify), no la que manda el navegador.
 - Con cache components activado, todo lo que lee la sesión va dentro de `<Suspense>`.
 
 ### Configuración de Supabase (panel)
 
 - Authentication → Sign In / Providers: Email activado, "Confirm email" **apagado mientras probamos** (prenderlo antes de usarlo con clientes reales) y contraseña mínima de 8.
-- Authentication → URL Configuration: Site URL `http://localhost:3000` y Redirect URLs `http://localhost:3000/**`. Cuando se haga el deploy en Vercel, agregar esa URL también.
+- Authentication → URL Configuration: Site URL `https://mikiosco-hs2t.netlify.app` y Redirect URLs `https://mikiosco-hs2t.netlify.app/**` y `http://localhost:3000/**`. No usar comodines como `https://*.netlify.app/**`: dejarían mandar los links de recuperación a la web de otra persona.
 - Email gratis de Supabase: solo manda a los emails del equipo del proyecto, 2 por hora, y no se pueden cambiar los textos (llegan en inglés). Para clientes reales va a hacer falta un servicio de email propio (SMTP).
 - Para probar con varias cuentas sin mandar emails: `tuemail+prueba1@gmail.com`, `tuemail+prueba2@gmail.com`, etc. Supabase rechaza dominios inventados como `test.com`.
+
+## Seguridad de la web
+
+- `next.config.ts` manda encabezados de seguridad en todas las páginas. La política de contenido (CSP) solo deja cargar cosas de la propia web: si algún día se usa un servicio externo desde el navegador, hay que agregarlo ahí.
+- `/kiosco/copia` descarga la libreta completa en CSV (`src/lib/copia.ts`). Es la copia de seguridad: el plan gratis de Supabase no hace copias automáticas.
+- Los límites de largo y de monto están en la web y también en la base (`20261229220000_limites.sql`). Si cambia uno, cambiar el otro.
+- Mantener Next.js al día: salen arreglos de seguridad seguido.
 
 ## Estructura del código
 

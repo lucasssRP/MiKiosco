@@ -16,8 +16,9 @@ No hace falta instalar nada. Se hace todo desde la página de Supabase.
    3. `20261212190200_seguridad_fiado.sql`
    4. `20261212190300_vista_saldos.sql`
    5. `20261229120000_tope_medio_alias.sql` (tope de fiado, medio de pago y alias)
+   6. `20261229220000_limites.sql` (largo máximo de los textos y monto máximo)
 
-Si ya habías aplicado las primeras 4, corré solamente la 5. No borra ni cambia nada de lo anotado.
+Si ya habías aplicado las anteriores, corré solamente las que te falten. No borran ni cambian nada de lo anotado.
 
 Si alguno da error, frená y copiá el mensaje: no sigas con el siguiente.
 Si te aparece un cartel de confirmación de Supabase, leelo y avisá antes de aceptar.
@@ -29,7 +30,7 @@ Para ver que quedaron: en el menú de la izquierda, **Table Editor**. Tienen que
 
 1. SQL Editor > **New query**.
 2. Pegá todo `supabase/pruebas/pruebas_fiado.sql` y tocá **Run**.
-3. Abajo aparece una tabla con 29 filas. En la columna `resultado` tienen que decir todas **OK**.
+3. Abajo aparece una tabla con 31 filas. En la columna `resultado` tienen que decir todas **OK**.
 
 ## 3. Borrar los datos de prueba
 
