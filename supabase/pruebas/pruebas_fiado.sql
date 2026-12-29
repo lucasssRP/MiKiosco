@@ -1,5 +1,5 @@
 -- =====================================================================
--- Pruebas del módulo de fiado (paso 2)
+-- Pruebas del módulo de fiado (necesita TODAS las migraciones aplicadas)
 --
 -- Cómo usarlo: en Supabase > SQL Editor, pegá TODO este archivo y tocá Run.
 -- Abajo aparece una tabla con cada prueba y "OK" o "FALLÓ".
@@ -23,6 +23,7 @@ declare
   k_a uuid; k_b uuid;
   c_a1 uuid; c_a2 uuid; c_b1 uuid;
   m_a1 uuid; m_anular uuid; m_b1 uuid;
+  m_medio uuid; c_cuaderno uuid; c_dias uuid;
   filas int;
   num int;
   num2 int;
@@ -286,6 +287,128 @@ begin
     r_ok := r_ok || ok;
     r_det := r_det || ('[fiado, pagado, saldo] en centavos: ' || coalesce(obtenido::text, 'nada')
                        || case when ok then '' else ' / esperado: ' || esperado::text end);
+
+    -- =================================================================
+    -- f) Datos del diseño para celular: tope, medio de pago, alias y deuda del cuaderno
+    -- =================================================================
+    begin
+      update public.clientes set tope_fiado_centavos = 2000000 where id = c_a1;
+      get diagnostics filas = row_count;
+      update public.kioscos set alias_transferencia = 'prueba.alias.a' where id = k_a;
+      get diagnostics num = row_count;
+      ok := filas = 1 and num = 1; msg := 'Guardados';
+    exception when others then ok := false; msg := 'No se pudo guardar: ' || sqlerrm;
+    end;
+    r_prueba := r_prueba || 'f) A SÍ puede guardar el tope de un cliente y su alias'::text;
+    r_ok := r_ok || ok; r_det := r_det || msg;
+
+    update public.clientes set tope_fiado_centavos = 100 where id = c_b1;
+    get diagnostics filas = row_count;
+    update public.kioscos set alias_transferencia = 'alias.intruso' where id = k_b;
+    get diagnostics num = row_count;
+    ok := filas = 0 and num = 0;
+    r_prueba := r_prueba || 'f) A no puede cambiar el tope ni el ALIAS de B'::text;
+    r_ok := r_ok || ok;
+    r_det := r_det || format('Filas cambiadas: clientes %s, kioscos %s; esperado 0 y 0', filas, num);
+
+    begin
+      update public.clientes set tope_fiado_centavos = 0 where id = c_a1;
+      ok := false; msg := 'Se guardó un tope cero (¡mal!)';
+    exception when others then ok := true; msg := 'Rechazado: ' || sqlerrm;
+    end;
+    begin
+      update public.kioscos set alias_transferencia = 'con espacios' where id = k_a;
+      ok := false; msg := msg || ' / Se guardó un alias inválido (¡mal!)';
+    exception when others then msg := msg || ' / ' || sqlerrm;
+    end;
+    r_prueba := r_prueba || 'f) No se guardan topes en cero ni alias inválidos'::text;
+    r_ok := r_ok || ok; r_det := r_det || msg;
+
+    begin
+      insert into public.movimientos (kiosco_id, cliente_id, tipo, monto_centavos, medio_pago) values (k_a, c_a1, 'fiado', 100, 'efectivo');
+      ok := false; msg := 'Un fiado aceptó medio de pago (¡mal!)';
+    exception when others then ok := true; msg := 'Rechazado: ' || sqlerrm;
+    end;
+    begin
+      insert into public.movimientos (kiosco_id, cliente_id, tipo, monto_centavos, medio_pago) values (k_a, c_a1, 'pago', 100, 'cheque');
+      ok := false; msg := msg || ' / Aceptó un medio que no existe (¡mal!)';
+    exception when others then msg := msg || ' / ' || sqlerrm;
+    end;
+    r_prueba := r_prueba || 'f) El medio de pago es efectivo o transferencia, y solo en pagos'::text;
+    r_ok := r_ok || ok; r_det := r_det || msg;
+
+    -- Ni el administrador puede cambiar el medio de un pago, tampoco al anularlo.
+    insert into public.movimientos (kiosco_id, cliente_id, tipo, monto_centavos, medio_pago)
+      values (k_a, c_a1, 'pago', 100, 'efectivo') returning id into m_medio;
+    reset role;
+    begin
+      update public.movimientos set medio_pago = 'transferencia', anulado_en = now(), motivo_anulacion = 'x' where id = m_medio;
+      ok := false; msg := 'Se pudo cambiar el medio (¡mal!)';
+    exception when others then ok := true; msg := 'Rechazado: ' || sqlerrm;
+    end;
+    set local role authenticated;  -- de nuevo como A
+    r_prueba := r_prueba || 'f) El medio de pago no se puede EDITAR, ni al anular'::text;
+    r_ok := r_ok || ok; r_det := r_det || msg;
+
+    begin
+      c_cuaderno := public.crear_cliente(k_a, 'PRUEBA Cuaderno', null, null, 2000000, 750000);
+      select count(*) into num from public.movimientos
+        where cliente_id = c_cuaderno and tipo = 'fiado' and monto_centavos = 750000 and nota = 'Deuda del cuaderno';
+      select count(*) into num2 from public.saldos_clientes where cliente_id = c_cuaderno and saldo_centavos = 750000;
+      ok := num = 1 and num2 = 1; msg := format('Movimientos: %s, saldo correcto: %s; esperado 1 y 1', num, num2);
+    exception when others then ok := false; msg := 'No se pudo crear: ' || sqlerrm;
+    end;
+    r_prueba := r_prueba || 'f) La deuda del cuaderno queda como primer FIADO'::text;
+    r_ok := r_ok || ok; r_det := r_det || msg;
+
+    -- Si la deuda es inválida no queda el cliente a medio crear.
+    begin
+      perform public.crear_cliente(k_a, 'PRUEBA A medias', null, null, null, -5);
+      ok := false; msg := 'Aceptó una deuda negativa (¡mal!)';
+    exception when others then ok := true; msg := 'Rechazado: ' || sqlerrm;
+    end;
+    ok := ok and not exists (select 1 from public.clientes where nombre = 'PRUEBA A medias');
+    r_prueba := r_prueba || 'f) Si la deuda del cuaderno está mal, no se crea NADA'::text;
+    r_ok := r_ok || ok; r_det := r_det || msg;
+
+    begin
+      perform public.crear_cliente(k_b, 'PRUEBA Intruso', null, null, null, 100);
+      ok := false; msg := 'Se pudo crear en el kiosco de B (¡mal!)';
+    exception when others then ok := true; msg := 'Rechazado: ' || sqlerrm;
+    end;
+    r_prueba := r_prueba || 'f) A no puede dar de alta clientes en el kiosco de B'::text;
+    r_ok := r_ok || ok; r_det := r_det || msg;
+
+    reset role;
+    set local role anon;
+    begin
+      perform public.crear_cliente(k_a, 'PRUEBA Visitante');
+      ok := false; msg := 'Un visitante pudo crear un cliente (¡mal!)';
+    exception when others then ok := true; msg := 'Rechazado: ' || sqlerrm;
+    end;
+    r_prueba := r_prueba || 'f) Un visitante SIN LOGIN no puede dar de alta clientes'::text;
+    r_ok := r_ok || ok; r_det := r_det || msg;
+    reset role;
+    set local role authenticated;  -- de nuevo como A
+
+    -- Días sin pagar. Un cliente que saldó todo hace mucho y volvió a llevar hace 2 días
+    -- lleva 2 días sin pagar, no meses. Si paga una parte, se cuenta desde ese pago.
+    insert into public.clientes (kiosco_id, nombre) values (k_a, 'PRUEBA Días') returning id into c_dias;
+    insert into public.movimientos (kiosco_id, cliente_id, tipo, monto_centavos, fecha) values
+      (k_a, c_dias, 'fiado', 1000, now() - interval '90 days'),
+      (k_a, c_dias, 'pago',  1000, now() - interval '80 days');
+    ok := (select sin_pagar_desde is null from public.saldos_clientes where cliente_id = c_dias);
+    insert into public.movimientos (kiosco_id, cliente_id, tipo, monto_centavos, fecha) values
+      (k_a, c_dias, 'fiado', 1000, now() - interval '20 days'),
+      (k_a, c_dias, 'fiado', 1000, now() - interval '10 days');
+    ok := ok and (select sin_pagar_desde = now() - interval '20 days' and ultimo_fiado = now() - interval '10 days'
+                  from public.saldos_clientes where cliente_id = c_dias);
+    insert into public.movimientos (kiosco_id, cliente_id, tipo, monto_centavos, fecha) values
+      (k_a, c_dias, 'pago', 500, now() - interval '5 days');
+    ok := ok and (select sin_pagar_desde = now() - interval '5 days' from public.saldos_clientes where cliente_id = c_dias);
+    r_prueba := r_prueba || 'f) Los días sin pagar se cuentan bien'::text;
+    r_ok := r_ok || ok;
+    r_det := r_det || 'Al día: vacío. Vuelve a deber: desde ese fiado. Paga una parte: desde ese pago'::text;
 
     -- ---------------------------------------------------------------
     -- Fin: forzamos un error para que se deshaga todo lo de prueba.

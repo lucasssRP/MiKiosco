@@ -6,9 +6,9 @@ export default function CrearCuenta() {
   return (
     <TarjetaPublica titulo="Crear cuenta">
       <FormularioCrearCuenta />
-      <p className="text-lg">
+      <p>
         ¿Ya tenés cuenta?{" "}
-        <Link href="/ingresar" className="font-semibold text-blue-800 underline">
+        <Link href="/ingresar" className="inline-flex min-h-11 items-center font-semibold text-azul underline">
           Ingresar
         </Link>
       </p>

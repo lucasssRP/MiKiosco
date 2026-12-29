@@ -6,8 +6,8 @@ export default function OlvideMiContrasena() {
   return (
     <TarjetaPublica titulo="Olvidé mi contraseña">
       <FormularioRecuperar />
-      <p className="text-lg">
-        <Link href="/ingresar" className="font-semibold text-blue-800 underline">
+      <p>
+        <Link href="/ingresar" className="inline-flex min-h-11 items-center font-semibold text-azul underline">
           Volver a Ingresar
         </Link>
       </p>

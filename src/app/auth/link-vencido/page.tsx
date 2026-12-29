@@ -9,11 +9,11 @@ export default function LinkVencido() {
         El link venció, ya se usó o se abrió en otro navegador. Los links duran una hora y sirven una sola vez.
         Abrilo en el mismo navegador donde lo pediste.
       </MensajeFormulario>
-      <p className="flex flex-col gap-2 text-lg">
-        <Link href="/olvide-mi-contrasena" className="font-semibold text-blue-800 underline">
+      <p className="flex flex-col gap-2">
+        <Link href="/olvide-mi-contrasena" className="inline-flex min-h-11 items-center font-semibold text-azul underline">
           Pedir un link nuevo para cambiar la contraseña
         </Link>
-        <Link href="/ingresar" className="font-semibold text-blue-800 underline">
+        <Link href="/ingresar" className="inline-flex min-h-11 items-center font-semibold text-azul underline">
           Volver a Ingresar
         </Link>
       </p>

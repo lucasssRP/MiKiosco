@@ -6,14 +6,14 @@ export default function Ingresar() {
   return (
     <TarjetaPublica titulo="Ingresar">
       <FormularioIngresar />
-      <p className="text-lg">
-        <Link href="/olvide-mi-contrasena" className="font-semibold text-blue-800 underline">
+      <p>
+        <Link href="/olvide-mi-contrasena" className="inline-flex min-h-11 items-center font-semibold text-azul underline">
           Olvidé mi contraseña
         </Link>
       </p>
-      <p className="text-lg">
+      <p>
         ¿No tenés cuenta?{" "}
-        <Link href="/crear-cuenta" className="font-semibold text-blue-800 underline">
+        <Link href="/crear-cuenta" className="inline-flex min-h-11 items-center font-semibold text-azul underline">
           Crear cuenta
         </Link>
       </p>

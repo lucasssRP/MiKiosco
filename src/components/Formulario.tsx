@@ -1,9 +1,13 @@
 "use client";
 
-import type { InputHTMLAttributes, ReactNode } from "react";
+import { useEffect, useRef, type InputHTMLAttributes, type ReactNode } from "react";
 import { useFormStatus } from "react-dom";
+import { claseBoton, type VarianteBoton } from "./Botones";
 
 // Piezas reutilizables para todos los formularios de la app.
+
+export const claseCampo =
+  "w-full border-[1.5px] border-borde bg-white normal-nums text-tinta placeholder:text-gris focus:border-azul focus:outline-2 focus:outline-azul";
 
 type PropsCampo = InputHTMLAttributes<HTMLInputElement> & {
   etiqueta: string;
@@ -12,19 +16,26 @@ type PropsCampo = InputHTMLAttributes<HTMLInputElement> & {
 };
 
 // Un campo con su etiqueta arriba, texto grande y buen contraste.
-export function Campo({ etiqueta, ayuda, name, ...resto }: PropsCampo) {
+export function Campo({ etiqueta, ayuda, name, autoFocus, ...resto }: PropsCampo) {
+  const campo = useRef<HTMLInputElement>(null);
+  // autoFocus de React solo sirve la primera vez; así funciona cada vez que se entra a la pantalla.
+  useEffect(() => {
+    if (autoFocus) campo.current?.focus();
+  }, [autoFocus]);
+
   const idAyuda = ayuda ? `${name}-ayuda` : undefined;
   return (
-    <label className="flex flex-col gap-2 text-left">
-      <span className="text-xl font-semibold">{etiqueta}</span>
+    <label className="flex flex-col gap-1.5 text-left">
+      <span className="text-15 font-semibold">{etiqueta}</span>
       <input
+        ref={campo}
         name={name}
         aria-describedby={idAyuda}
-        className="w-full rounded-xl border-2 border-gray-400 px-4 py-3 text-xl focus:border-blue-700 focus:outline-none focus:ring-4 focus:ring-blue-200"
+        className={`${claseCampo} h-13.5 rounded-[14px] px-4 text-17`}
         {...resto}
       />
       {ayuda && (
-        <span id={idAyuda} className="text-base text-gray-600">
+        <span id={idAyuda} className="text-13 text-gris">
           {ayuda}
         </span>
       )}
@@ -33,14 +44,18 @@ export function Campo({ etiqueta, ayuda, name, ...resto }: PropsCampo) {
 }
 
 // Botón principal. Mientras se envía el formulario muestra otro texto y no se puede volver a tocar.
-export function BotonPrincipal({ children, textoEnviando }: { children: ReactNode; textoEnviando: string }) {
+export function BotonPrincipal({
+  children,
+  textoEnviando,
+  variante = "principal",
+}: {
+  children: ReactNode;
+  textoEnviando: string;
+  variante?: VarianteBoton;
+}) {
   const { pending } = useFormStatus();
   return (
-    <button
-      type="submit"
-      disabled={pending}
-      className="w-full rounded-xl bg-blue-700 px-6 py-4 text-xl font-bold text-white hover:bg-blue-800 focus:outline-none focus:ring-4 focus:ring-blue-300 disabled:bg-gray-500"
-    >
+    <button type="submit" disabled={pending} className={claseBoton(variante, "grande", "w-full")}>
       {pending ? textoEnviando : children}
     </button>
   );
@@ -49,9 +64,9 @@ export function BotonPrincipal({ children, textoEnviando }: { children: ReactNod
 // Mensaje dentro de un formulario (error en rojo o aviso de éxito en verde).
 export function MensajeFormulario({ tipo, children }: { tipo: "error" | "exito"; children: ReactNode }) {
   const estilo =
-    tipo === "error" ? "border-red-700 bg-red-50 text-red-900" : "border-green-700 bg-green-50 text-green-900";
+    tipo === "error" ? "border-rojo bg-rojo-suave text-rojo" : "border-verde bg-verde-suave text-verde-oscuro";
   return (
-    <p role="alert" className={`rounded-xl border-2 px-4 py-3 text-left text-lg ${estilo}`}>
+    <p role="alert" className={`rounded-xl border-[1.5px] px-4 py-3 text-left text-15 font-medium ${estilo}`}>
       {children}
     </p>
   );

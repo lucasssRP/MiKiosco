@@ -22,13 +22,19 @@ Leé también `AGENTS.md`: esta versión de Next.js puede tener cambios respecto
 
 ## Plataforma y diseño
 
-- **Primera etapa: escritorio** (pantalla grande, mouse y teclado). Diseñá para escritorio.
-- **Segunda etapa (más adelante): celular y PWA.** No lo hagas ahora, pero construí pensando en eso:
-  - Layouts flexibles (flex y grid de Tailwind). Evitá anchos fijos en píxeles.
-  - Componentes reutilizables (botones, tarjetas, listas, formularios) para adaptarlos en un solo lugar.
-  - La lógica de datos va separada de las pantallas.
+- **El diseño principal es el de celular** (390 x 844). Primero se diseña y se prueba ahí.
+- **En computadora tiene que seguir siendo usable** (desde `lg`, 1024 px): lista de clientes a la izquierda y detalle a la derecha, con los mismos colores y letra.
+- **PWA y deploy:** más adelante. No hacerlo hasta que se pida.
+- Layouts flexibles (flex y grid de Tailwind), componentes reutilizables y la lógica de datos separada de las pantallas.
 - Interfaz en español rioplatense simple ("Lo que te deben", "Anotar fiado", "Registrar pago"), texto grande y buen contraste.
-- Anotar un fiado tiene que poder hacerse en pocos clics y con el teclado (por ejemplo, Enter para guardar).
+- Anotar un fiado tiene que poder hacerse en pocos toques y, en computadora, con el teclado (Enter guarda, Escape vuelve; en la cuenta, F abre fiado y P abre pago).
+
+### Estilo "cuaderno"
+
+- Colores, letra (Onest) y tamaños están en `src/app/globals.css`. Usar esas clases (`bg-azul`, `text-gris`, `text-17`), no colores sueltos.
+- Azul = deuda y fiar. Verde = pagos y WhatsApp. Rojo = 30 días o más sin pagar (`DIAS_DE_ATRASO`), errores y anular.
+- Botón principal de 60 px abajo de la pantalla (`BarraInferior`). Todo lo que se toca mide 44 px o más. Letra de 13 px como mínimo.
+- El signo $ y el número no se cortan en dos renglones: `formatearPesos` usa un espacio duro (`\u00a0`). Tenerlo en cuenta al comparar textos en las pruebas.
 
 ## Reglas de datos
 
@@ -44,10 +50,11 @@ El SQL está en `supabase/migrations/` (se aplica pegándolo en el SQL Editor de
 
 ### Tablas
 
-- **kioscos:** `id`, `nombre`, `dueno_id` (usuario de Supabase Auth; uno por usuario, por defecto el logueado), `creado_en`.
-- **clientes:** `id`, `kiosco_id`, `nombre` (obligatorio), `telefono`, `nota`, `activo` (false = archivado), `creado_en`.
-- **movimientos:** `id`, `kiosco_id`, `cliente_id`, `tipo` (`fiado` o `pago`), `monto_centavos` (bigint > 0), `nota`, `fecha`, `anulado_en` (vacío = vigente), `motivo_anulacion`.
-- **saldos_clientes (vista):** por cliente, `total_fiado_centavos`, `total_pagado_centavos` y `saldo_centavos` (fiados menos pagos, sin anulados). Usa `security_invoker`, así respeta la RLS de quien consulta.
+- **kioscos:** `id`, `nombre`, `alias_transferencia` (opcional, para WhatsApp), `dueno_id` (usuario de Supabase Auth; uno por usuario, por defecto el logueado), `creado_en`.
+- **clientes:** `id`, `kiosco_id`, `nombre` (obligatorio), `telefono`, `nota`, `tope_fiado_centavos` (opcional, solo avisa), `activo` (false = archivado), `creado_en`.
+- **movimientos:** `id`, `kiosco_id`, `cliente_id`, `tipo` (`fiado` o `pago`), `monto_centavos` (bigint > 0), `medio_pago` (`efectivo` o `transferencia`, solo en pagos; vacío en los viejos), `nota`, `fecha`, `anulado_en` (vacío = vigente), `motivo_anulacion`.
+- **saldos_clientes (vista):** por cliente, `total_fiado_centavos`, `total_pagado_centavos` y `saldo_centavos` (fiados menos pagos, sin anulados), `ultimo_fiado` y `sin_pagar_desde` (último pago o, si después quedó al día, el primer fiado de la deuda actual). Usa `security_invoker`, así respeta la RLS de quien consulta.
+- **crear_cliente (función):** da de alta un cliente y, si trae "deuda del cuaderno", la anota como su primer fiado con esa nota. Hace las dos cosas o ninguna. Corre con los permisos del usuario (`security invoker`), así que vale la RLS.
 
 ### Reglas que hace cumplir la base
 
@@ -75,7 +82,7 @@ Supabase Auth con email y contraseña, usando `@supabase/ssr`. La sesión se gua
 ### Pantallas
 
 - Públicas, en `src/app/(publico)/`: `/ingresar`, `/crear-cuenta` y `/olvide-mi-contrasena`.
-- Privadas, en `src/app/(privado)/`: su layout tiene la barra con el email y el botón **Salir**. Son `/` (inicio con el nombre del kiosco), `/bienvenida` (crear el kiosco, solo el nombre) y `/nueva-contrasena`.
+- Privadas, en `src/app/(privado)/`: la barra con el email y **Salir** es `BarraPrivada`; en la libreta se ve solo en computadora, y en el celular "Salir" está en `/kiosco` (se llega tocando el nombre del kiosco). Son `/` (la libreta de fiado, ver abajo), `/bienvenida` (crear el kiosco, solo el nombre) y `/nueva-contrasena`.
 - Links de los emails: `/auth/confirmar` (confirmar cuenta) y `/auth/recuperar` (recuperar contraseña). Cambian el código del link por una sesión. Si el link venció, mandan a `/auth/link-vencido`. El link tiene que abrirse en el mismo navegador donde se pidió.
 
 ### Reglas
@@ -91,6 +98,24 @@ Supabase Auth con email y contraseña, usando `@supabase/ssr`. La sesión se gua
 - Authentication → URL Configuration: Site URL `http://localhost:3000` y Redirect URLs `http://localhost:3000/**`. Cuando se haga el deploy en Vercel, agregar esa URL también.
 - Email gratis de Supabase: solo manda a los emails del equipo del proyecto, 2 por hora, y no se pueden cambiar los textos (llegan en inglés). Para clientes reales va a hacer falta un servicio de email propio (SMTP).
 - Para probar con varias cuentas sin mandar emails: `tuemail+prueba1@gmail.com`, `tuemail+prueba2@gmail.com`, etc. Supabase rechaza dominios inventados como `test.com`.
+
+## Estructura del código
+
+- `src/app/(publico)/`: pantallas sin sesión (ingresar, crear cuenta, olvidé mi contraseña).
+- `src/app/(privado)/`: pantallas con sesión. `bienvenida` crea el kiosco.
+- `src/app/(privado)/(libreta)/`: la libreta de fiado. En el celular se ve una pantalla por vez; en computadora el `layout.tsx` deja la lista a la izquierda (`ZonaLista`). Rutas: `/` (inicio), `/anotar` (elegir a quién), `/clientes/nuevo`, `/clientes/[id]` (cuenta), `/clientes/[id]/fiado`, `/pago`, `/whatsapp` y `/editar`, y `/kiosco` (alias y salir).
+- `ReiniciarAlSalir`: Next.js recuerda lo escrito en las pantallas visitadas. Todo formulario de plata va adentro de este componente, para que no reaparezca un monto ya guardado.
+- `src/components/`: piezas reutilizables (`Botones.tsx`, `Formulario.tsx`) y las del fiado en `components/fiado/`.
+- `src/lib/datos/`: lectura y escritura en Supabase (solo servidor). `src/lib/acciones/`: acciones de los formularios (validan y llaman a `datos`).
+- `src/lib/montos.ts`, `saldos.ts`, `whatsapp.ts`, `fechas.ts`, `descripciones.ts`: lógica pura, sin dependencias, con pruebas.
+- Montos: el usuario escribe en formato argentino ("18.500", "1.234,50"); se convierte con `textoACentavos` y se muestra con `formatearPesos`. `CampoMonto` y `CampoPesos` acomodan los puntos mientras se escribe.
+
+## Pruebas automáticas
+
+- `npm test`: lógica de montos, saldos, WhatsApp y fechas (`pruebas/unidad/`, con el probador de Node).
+- `npm run e2e`: punta a punta con Playwright (`pruebas/e2e/`). Solo corre contra un Supabase **local** (Docker), nunca contra el real. Ver `pruebas/COMO_PROBAR.md`.
+- Antes de cada commit: `npm run lint`, `npm run build`, `npm test` y `npm run e2e`.
+- El registro de avance y decisiones está en `PROGRESO.md`.
 
 ## Forma de trabajo
 
@@ -109,3 +134,5 @@ npm run dev
 ```
 
 Y abrir http://localhost:3000.
+
+Para probar desde el celular (misma red wifi): `npm run celular` y, en el celular, abrir la dirección "Network" que aparece (por ejemplo `http://192.168.0.15:3000`). No usar `npm run dev` para eso: Next.js bloquea otros dispositivos en ese modo.
