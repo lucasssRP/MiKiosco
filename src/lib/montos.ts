@@ -49,6 +49,7 @@ export function textoACentavos(texto: string): ResultadoMonto {
 
 // Muestra centavos como pesos con formato argentino: 1850000 → "$ 18.500", 150 → "$ 1,50".
 // Los centavos solo se muestran si hay. Los negativos llevan el signo adelante: "-$ 500".
+// El espacio después del $ es "duro" (\u00a0): así el signo y el número nunca quedan en dos renglones.
 export function formatearPesos(centavos: number): string {
   if (!Number.isSafeInteger(centavos)) throw new Error(`Monto inválido: ${centavos}`);
   const signo = centavos < 0 ? "-" : "";
@@ -57,7 +58,7 @@ export function formatearPesos(centavos: number): string {
   const resto = absoluto % 100;
   const miles = String(pesos).replace(/\B(?=(\d{3})+(?!\d))/g, ".");
   const decimales = resto ? `,${String(resto).padStart(2, "0")}` : "";
-  return `${signo}$ ${miles}${decimales}`;
+  return `${signo}$\u00a0${miles}${decimales}`;
 }
 
 // La base devuelve los bigint como número o como texto según el caso: siempre a número entero.

@@ -2,6 +2,7 @@ import "server-only";
 import { cache } from "react";
 import { crearClienteServidor } from "../supabase/servidor";
 import { exigirKiosco } from "./kioscos";
+import { diasDesde } from "../fechas";
 import { aCentavos } from "../montos";
 import { ordenarPorDeuda } from "../saldos";
 
@@ -20,7 +21,11 @@ export type Cliente = {
   activo: boolean;
 };
 
-export type ClienteConSaldo = Cliente & { saldoCentavos: number };
+export type ClienteConSaldo = Cliente & {
+  saldoCentavos: number;
+  diasSinPagar: number | null; // null = no debe nada
+  diasUltimoFiado: number | null; // null = nunca se le fió
+};
 
 export type DatosCliente = { nombre: string; telefono: string | null; nota: string | null };
 
@@ -31,14 +36,24 @@ export const listarClientes = cache(async (): Promise<ClienteConSaldo[]> => {
   const supabase = await crearClienteServidor();
   const [clientes, saldos] = await Promise.all([
     supabase.from("clientes").select("id, nombre, telefono, nota, activo"),
-    supabase.from("saldos_clientes").select("cliente_id, saldo_centavos"),
+    supabase.from("saldos_clientes").select("cliente_id, saldo_centavos, ultimo_fiado, sin_pagar_desde"),
   ]);
   if (clientes.error) throw new Error(`No se pudieron leer los clientes: ${clientes.error.message}`);
   if (saldos.error) throw new Error(`No se pudieron leer los saldos: ${saldos.error.message}`);
 
-  const saldoPorCliente = new Map(saldos.data.map((s) => [s.cliente_id as string, aCentavos(s.saldo_centavos)]));
+  const ahora = new Date();
+  const dias = (fecha: string | null | undefined) => (fecha ? diasDesde(fecha, ahora) : null);
+  const saldoPorCliente = new Map(saldos.data.map((s) => [s.cliente_id as string, s]));
   return ordenarPorDeuda(
-    clientes.data.map((c) => ({ ...(c as Cliente), saldoCentavos: saldoPorCliente.get(c.id) ?? 0 })),
+    clientes.data.map((c) => {
+      const saldo = saldoPorCliente.get(c.id);
+      return {
+        ...(c as Cliente),
+        saldoCentavos: aCentavos(saldo?.saldo_centavos),
+        diasSinPagar: dias(saldo?.sin_pagar_desde),
+        diasUltimoFiado: dias(saldo?.ultimo_fiado),
+      };
+    }),
   );
 });
 

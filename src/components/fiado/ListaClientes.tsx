@@ -4,11 +4,16 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useMemo, useState } from "react";
 import { BotonLink } from "@/components/Botones";
+import { IconoMas, IconoNuevoCliente, IconoSiguiente } from "@/components/Iconos";
 import type { ClienteConSaldo } from "@/lib/datos/clientes";
 import { formatearPesos } from "@/lib/montos";
 import { coincideBusqueda, totalLoQueTeDeben } from "@/lib/saldos";
+import { BuscadorClientes } from "./BuscadorClientes";
+import { FilasClientes } from "./FilasClientes";
+import { MontoGrande } from "./MontoGrande";
+import { BarraInferior } from "./Pantalla";
 
-// Lista de clientes: total "Lo que te deben", buscador, y clientes por mayor deuda.
+// Inicio: total "Lo que te deben", buscador, y clientes por mayor deuda.
 // El buscador filtra al instante en el navegador (un kiosco tiene pocos cientos de clientes).
 export function ListaClientes({ nombreKiosco, clientes }: { nombreKiosco: string; clientes: ClienteConSaldo[] }) {
   const [busqueda, setBusqueda] = useState("");
@@ -17,6 +22,7 @@ export function ListaClientes({ nombreKiosco, clientes }: { nombreKiosco: string
 
   const total = totalLoQueTeDeben(clientes.map((c) => c.saldoCentavos));
   const totalArchivados = totalLoQueTeDeben(clientes.filter((c) => !c.activo).map((c) => c.saldoCentavos));
+  const conDeuda = clientes.filter((c) => c.saldoCentavos > 0).length;
   const cantidadArchivados = clientes.filter((c) => !c.activo).length;
 
   const visibles = useMemo(
@@ -25,83 +31,64 @@ export function ListaClientes({ nombreKiosco, clientes }: { nombreKiosco: string
   );
 
   return (
-    <div className="flex flex-col gap-5 p-6">
-      <div className="rounded-2xl bg-gray-900 p-6 text-white">
-        <p className="text-lg text-gray-300">{nombreKiosco}</p>
-        <p className="text-xl">Lo que te deben</p>
-        <p className="text-5xl font-bold" data-testid="total-te-deben">
-          {formatearPesos(total)}
-        </p>
-        {totalArchivados > 0 && (
-          <p className="mt-2 text-base text-gray-300">
-            Incluye {formatearPesos(totalArchivados)} de clientes archivados.
+    <>
+      <header className="flex flex-col gap-3.5 bg-azul px-5 pt-5 pb-6 text-white">
+        <div className="flex items-center justify-between gap-3">
+          <Link href="/kiosco" className="flex min-h-11 min-w-0 items-center gap-1 font-semibold" title="Mi kiosco">
+            <span className="truncate">{nombreKiosco}</span>
+            <IconoSiguiente className="size-4" />
+          </Link>
+          <Link
+            href="/clientes/nuevo"
+            className="flex min-h-11 shrink-0 items-center gap-2 rounded-xl bg-white px-3.5 text-15 font-semibold text-azul hover:bg-azul-suave"
+          >
+            <IconoNuevoCliente className="size-5" />
+            Nuevo cliente
+          </Link>
+        </div>
+        <div>
+          <h1 className="font-medium">Lo que te deben</h1>
+          <MontoGrande centavos={total} data-testid="total-te-deben" />
+          <p className="text-15">
+            {conDeuda === 0 ? "Nadie te debe nada" : conDeuda === 1 ? "1 cliente con deuda" : `${conDeuda} clientes con deuda`}
           </p>
-        )}
-      </div>
+          {totalArchivados > 0 && (
+            <p className="text-13">Incluye {formatearPesos(totalArchivados)} de clientes archivados.</p>
+          )}
+        </div>
+      </header>
 
-      <div className="flex flex-wrap items-end gap-3">
-        <label className="flex min-w-0 flex-1 flex-col gap-1">
-          <span className="text-lg font-semibold">Buscar cliente</span>
-          <input
-            type="search"
-            value={busqueda}
-            onChange={(e) => setBusqueda(e.target.value)}
-            placeholder="Nombre o teléfono"
-            className="w-full rounded-xl border-2 border-gray-400 px-4 py-3 text-xl focus:border-blue-700 focus:outline-none focus:ring-4 focus:ring-blue-200"
-          />
-        </label>
-        <BotonLink href="/clientes/nuevo">+ Nuevo cliente</BotonLink>
-      </div>
+      <BuscadorClientes valor={busqueda} alCambiar={setBusqueda} />
 
-      {cantidadArchivados > 0 && (
-        <label className="flex items-center gap-3 text-lg">
-          <input
-            type="checkbox"
-            checked={verArchivados}
-            onChange={(e) => setVerArchivados(e.target.checked)}
-            className="size-5"
-          />
-          Mostrar archivados ({cantidadArchivados})
-        </label>
-      )}
-
-      {clientes.length === 0 ? (
-        <p className="rounded-xl bg-gray-50 p-6 text-xl text-gray-700">
-          Todavía no anotaste ningún cliente. Tocá <strong>+ Nuevo cliente</strong> para empezar.
-        </p>
-      ) : visibles.length === 0 ? (
-        <p className="rounded-xl bg-gray-50 p-6 text-xl text-gray-700">No hay clientes que coincidan con la búsqueda.</p>
-      ) : (
-        <ul className="flex flex-col gap-2" aria-label="Clientes">
-          {visibles.map((c) => (
-            <FilaCliente key={c.id} cliente={c} elegido={ruta.startsWith(`/clientes/${c.id}`)} />
-          ))}
-        </ul>
-      )}
-    </div>
-  );
-}
-
-function FilaCliente({ cliente, elegido }: { cliente: ClienteConSaldo; elegido: boolean }) {
-  const { saldoCentavos } = cliente;
-  const colorSaldo = saldoCentavos > 0 ? "text-red-800" : saldoCentavos < 0 ? "text-green-800" : "text-gray-600";
-  return (
-    <li>
-      <Link
-        href={`/clientes/${cliente.id}`}
-        aria-current={elegido ? "page" : undefined}
-        className={`flex items-center justify-between gap-4 rounded-xl border-2 px-4 py-3 text-xl hover:bg-blue-50 focus:outline-none focus:ring-4 focus:ring-blue-200 ${
-          elegido ? "border-blue-700 bg-blue-50" : "border-gray-200"
-        }`}
+      <FilasClientes
+        clientes={visibles}
+        hrefDe={(c) => `/clientes/${c.id}`}
+        elegido={(c) => ruta.startsWith(`/clientes/${c.id}`)}
+        vacio={
+          clientes.length === 0
+            ? "Todavía no anotaste ningún cliente. Tocá “Nuevo cliente” para empezar."
+            : "No hay clientes que coincidan con la búsqueda."
+        }
       >
-        <span className="min-w-0 truncate font-semibold">
-          {cliente.nombre}
-          {!cliente.activo && <span className="text-base font-normal text-gray-600"> (archivado)</span>}
-        </span>
-        <span className={`shrink-0 font-bold ${colorSaldo}`}>
-          {saldoCentavos < 0 ? `A favor ${formatearPesos(-saldoCentavos)}` : formatearPesos(saldoCentavos)}
-        </span>
-      </Link>
-    </li>
+        {cantidadArchivados > 0 && (
+          <label className="flex min-h-14 items-center gap-3 border-b border-renglon pr-5 pl-21.5 text-15">
+            <input
+              type="checkbox"
+              checked={verArchivados}
+              onChange={(e) => setVerArchivados(e.target.checked)}
+              className="size-6 accent-azul"
+            />
+            Mostrar archivados ({cantidadArchivados})
+          </label>
+        )}
+      </FilasClientes>
+
+      <BarraInferior className="border-t border-renglon bg-white">
+        <BotonLink href="/anotar" variante="fiado" className="w-full">
+          <IconoMas />
+          Anotar fiado
+        </BotonLink>
+      </BarraInferior>
+    </>
   );
 }

@@ -7,11 +7,11 @@ test("crear, editar, buscar y archivar clientes", async ({ page }) => {
   await expect(page.getByText("Todavía no anotaste ningún cliente").filter({ visible: true })).toBeVisible();
 
   // El nombre es obligatorio.
-  await page.getByRole("link", { name: "+ Nuevo cliente" }).filter({ visible: true }).click();
+  await page.getByRole("link", { name: "Nuevo cliente" }).filter({ visible: true }).click();
   await expect(page.getByLabel("Nombre o apodo").filter({ visible: true })).toBeFocused();
   await page.getByLabel("Nombre o apodo").filter({ visible: true }).fill("   ");
   await page.getByRole("button", { name: "Guardar cliente" }).filter({ visible: true }).click();
-  await expect(page.getByRole("alert").filter({ hasNotText: "Nuevo cliente" })).toHaveText("Escribí el nombre o apodo del cliente.");
+  await expect(page.locator("p[role=alert]").filter({ visible: true })).toHaveText("Escribí el nombre o apodo del cliente.");
 
   await page.getByRole("link", { name: "Cancelar" }).filter({ visible: true }).click();
   await crearCliente(page, { nombre: "PRUEBA José Pérez", telefono: "11 5555-0000", nota: "Paga los viernes" });

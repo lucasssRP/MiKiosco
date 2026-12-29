@@ -13,7 +13,7 @@ export function FormularioNuevaContrasena() {
     return (
       <div className="flex flex-col gap-5">
         <MensajeFormulario tipo="exito">{estado.exito}</MensajeFormulario>
-        <Link href="/" className="text-lg font-semibold text-blue-800 underline">
+        <Link href="/" className="font-semibold text-azul underline">
           Ir al inicio
         </Link>
       </div>

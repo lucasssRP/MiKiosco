@@ -11,6 +11,8 @@ import {
   obtenerCliente,
 } from "@/lib/datos/clientes";
 
+export const metadata = { title: "Editar cliente · MiKiosco" };
+
 async function Contenido({ params }: { params: PageProps<"/clientes/[id]/editar">["params"] }) {
   const { id } = await params;
   const cliente = await obtenerCliente(id);

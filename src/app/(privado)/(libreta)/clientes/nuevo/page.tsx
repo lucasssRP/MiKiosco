@@ -6,6 +6,8 @@ import {
   LARGO_MAXIMO_TELEFONO,
 } from "@/lib/datos/clientes";
 
+export const metadata = { title: "Nuevo cliente · MiKiosco" };
+
 export default function NuevoCliente() {
   return (
     <Panel titulo="Nuevo cliente">

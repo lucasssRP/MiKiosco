@@ -3,36 +3,43 @@ import type { ButtonHTMLAttributes, ComponentProps } from "react";
 
 // Estilos de botón compartidos, para que todos se vean igual y se adapten en un solo lugar.
 export type VarianteBoton = "principal" | "secundario" | "fiado" | "pago" | "peligro" | "whatsapp";
+export type TamanoBoton = "grande" | "mediano" | "chico";
 
+// Todo lo que se toca mide 44 px de alto o más.
 const base =
-  "inline-flex items-center justify-center gap-2 rounded-xl px-5 py-3 text-lg font-bold focus:outline-none focus:ring-4 disabled:cursor-not-allowed disabled:border-gray-300 disabled:bg-gray-200 disabled:text-gray-500";
+  "inline-flex items-center justify-center text-center cursor-pointer focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-azul disabled:cursor-not-allowed disabled:border-borde disabled:bg-tecla disabled:text-gris";
 
-const variantes: Record<VarianteBoton, string> = {
-  principal: "bg-blue-700 text-white hover:bg-blue-800 focus:ring-blue-300",
-  secundario: "border-2 border-gray-700 bg-white text-gray-900 hover:bg-gray-100 focus:ring-gray-300",
-  fiado: "bg-red-700 text-white hover:bg-red-800 focus:ring-red-300",
-  pago: "bg-green-700 text-white hover:bg-green-800 focus:ring-green-300",
-  peligro: "border-2 border-red-700 bg-white text-red-800 hover:bg-red-50 focus:ring-red-200",
-  whatsapp: "bg-emerald-700 text-white hover:bg-emerald-800 focus:ring-emerald-300",
+const tamanos: Record<TamanoBoton, string> = {
+  grande: "min-h-15 gap-2.5 rounded-2xl px-4 text-19 font-bold",
+  mediano: "min-h-13 gap-2.5 rounded-2xl px-4 text-16 font-semibold",
+  chico: "min-h-11 gap-2 rounded-xl px-3.5 text-15 font-semibold",
 };
 
-export function claseBoton(variante: VarianteBoton = "principal", extra = "") {
-  return `${base} ${variantes[variante]} ${extra}`;
+const variantes: Record<VarianteBoton, string> = {
+  principal: "bg-azul text-white hover:bg-azul-oscuro",
+  fiado: "bg-azul text-white hover:bg-azul-oscuro",
+  pago: "bg-verde text-white hover:bg-verde-oscuro",
+  secundario: "border-[1.5px] border-borde bg-white text-tinta hover:bg-tecla",
+  peligro: "border-[1.5px] border-rojo bg-white text-rojo hover:bg-rojo-suave",
+  whatsapp: "border-[1.5px] border-verde bg-white text-verde hover:bg-verde-suave",
+};
+
+export function claseBoton(variante: VarianteBoton = "principal", tamano: TamanoBoton = "grande", extra = "") {
+  return `${base} ${tamanos[tamano]} ${variantes[variante]} ${extra}`;
 }
 
+type Estilo = { variante?: VarianteBoton; tamano?: TamanoBoton };
+
 export function Boton({
-  variante = "principal",
+  variante,
+  tamano,
   className = "",
   type = "button",
   ...resto
-}: ButtonHTMLAttributes<HTMLButtonElement> & { variante?: VarianteBoton }) {
-  return <button type={type} className={claseBoton(variante, className)} {...resto} />;
+}: ButtonHTMLAttributes<HTMLButtonElement> & Estilo) {
+  return <button type={type} className={claseBoton(variante, tamano, className)} {...resto} />;
 }
 
-export function BotonLink({
-  variante = "principal",
-  className = "",
-  ...resto
-}: ComponentProps<typeof Link> & { variante?: VarianteBoton }) {
-  return <Link className={claseBoton(variante, className)} {...resto} />;
+export function BotonLink({ variante, tamano, className = "", ...resto }: ComponentProps<typeof Link> & Estilo) {
+  return <Link className={claseBoton(variante, tamano, className)} {...resto} />;
 }

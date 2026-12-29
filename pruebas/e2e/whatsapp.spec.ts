@@ -22,7 +22,7 @@ test("Recordar por WhatsApp arma el link con nombre y saldo, o explica por qué 
   const href = await link.getAttribute("href");
   const url = new URL(href!);
   expect(url.origin + url.pathname).toBe("https://wa.me/5491155550000");
-  const texto = url.searchParams.get("text")!;
+  const texto = url.searchParams.get("text")!.replaceAll("\u00a0", " ");
   expect(texto).toContain("PRUEBA Juan");
   expect(texto).toContain("PRUEBA Kiosco E2E");
   expect(texto).toContain("$ 18.500");

@@ -12,7 +12,7 @@ export function FormularioRecuperar() {
 
   return (
     <form action={accion} className="flex flex-col gap-5">
-      <p className="text-lg">Escribí el email de tu cuenta y te mandamos un link para elegir una contraseña nueva.</p>
+      <p>Escribí el email de tu cuenta y te mandamos un link para elegir una contraseña nueva.</p>
       {estado.error && <MensajeFormulario tipo="error">{estado.error}</MensajeFormulario>}
       <Campo
         etiqueta="Email"

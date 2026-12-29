@@ -1,6 +1,9 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { aCentavos, formatearPesos, MONTO_MAXIMO_CENTAVOS, textoACentavos } from "../../src/lib/montos.ts";
+import { aCentavos, formatearPesos as formatear, MONTO_MAXIMO_CENTAVOS, textoACentavos } from "../../src/lib/montos.ts";
+
+// formatearPesos usa un espacio que no se corta; acá lo cambiamos por uno común para comparar.
+const formatearPesos = (c: number) => formatear(c).replace("\u00a0", " ");
 
 function centavos(texto: string) {
   const r = textoACentavos(texto);
@@ -63,6 +66,11 @@ test("muestra los montos con formato argentino", () => {
   assert.equal(formatearPesos(-50_000), "-$ 500");
   assert.equal(formatearPesos(99_900), "$ 999");
   assert.equal(formatearPesos(100_000), "$ 1.000");
+});
+
+test("el signo $ y el número no se pueden cortar en dos renglones", () => {
+  assert.equal(formatear(1_850_000), "$\u00a018.500");
+  assert.equal(centavos(formatear(1_850_000)), 1_850_000);
 });
 
 test("ida y vuelta: lo que se muestra se vuelve a leer igual", () => {

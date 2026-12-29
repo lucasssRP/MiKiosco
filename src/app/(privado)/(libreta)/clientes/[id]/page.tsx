@@ -15,6 +15,8 @@ import { formatearFecha } from "@/lib/fechas";
 import { formatearPesos } from "@/lib/montos";
 import { calcularSaldo } from "@/lib/saldos";
 
+export const metadata = { title: "Cuenta del cliente · MiKiosco" };
+
 async function Contenido({ params }: { params: PageProps<"/clientes/[id]">["params"] }) {
   const { id } = await params;
   const [kiosco, cliente, movimientos] = await Promise.all([exigirKiosco(), obtenerCliente(id), listarMovimientos(id)]);

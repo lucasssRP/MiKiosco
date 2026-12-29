@@ -1,19 +1,58 @@
 @import "tailwindcss";
 
-/* Colores base: fondo claro y texto oscuro para buen contraste. */
-:root {
-  --background: #ffffff;
-  --foreground: #111827;
+/* Estilo "cuaderno": colores, letra y tamaños de toda la app en un solo lugar.
+   Cada color genera sus clases: --color-azul → bg-azul, text-azul, border-azul. */
+@theme {
+  --color-azul: #1f3fd1; /* Principal: encabezado, deuda, botón de fiar */
+  --color-azul-oscuro: #162e9c;
+  --color-azul-suave: #e9eefd;
+  --color-verde: #0b7a4b; /* Pagos y WhatsApp */
+  --color-verde-oscuro: #085c38;
+  --color-verde-suave: #ddf1e6;
+  --color-rojo: #c4262b; /* Muchos días sin pagar, errores */
+  --color-rojo-suave: #fdecec;
+  --color-tinta: #15182b; /* Texto */
+  --color-gris: #565b73; /* Texto secundario */
+  --color-renglon: #c9d6f5;
+  --color-margen: #ee8a8d;
+  --color-borde: #8a93b8; /* Borde de los campos */
+  --color-tecla: #eef1fa;
+  --color-tecla-borrar: #dce4fb;
+
+  /* Tamaños de letra en rem (crecen si la persona agranda la letra del celular).
+     El número es el tamaño normal en píxeles: text-16 = 16 px. */
+  --text-13: 0.8125rem;
+  --text-14: 0.875rem;
+  --text-15: 0.9375rem;
+  --text-16: 1rem;
+  --text-17: 1.0625rem;
+  --text-18: 1.125rem;
+  --text-19: 1.1875rem;
+  --text-21: 1.3125rem;
+  --text-24: 1.5rem;
+  --text-40: 2.5rem;
+  --text-56: 3.5rem;
+  --text-60: 3.75rem;
 }
 
 @theme inline {
-  --color-background: var(--background);
-  --color-foreground: var(--foreground);
+  --font-sans: var(--letra-onest), system-ui, sans-serif;
 }
 
 body {
-  background: var(--background);
-  color: var(--foreground);
-  font-family: system-ui, -apple-system, "Segoe UI", Roboto, Arial, sans-serif;
-  font-size: 1.125rem;
+  background: #ffffff;
+  color: var(--color-tinta);
+  font-family: var(--font-sans);
+  font-size: 1rem;
+  line-height: 1.35;
+  font-variant-numeric: tabular-nums; /* Los números quedan alineados en columnas */
+}
+
+/* Renglones vacíos del cuaderno, para rellenar abajo de una lista. */
+@utility renglones-* {
+  --alto-renglon: --spacing(--value(integer));
+  background: repeating-linear-gradient(
+    transparent 0 calc(var(--alto-renglon) - 1px),
+    var(--color-renglon) calc(var(--alto-renglon) - 1px) var(--alto-renglon)
+  );
 }
