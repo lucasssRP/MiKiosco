@@ -15,11 +15,11 @@ test("crear, editar, buscar y archivar clientes", async ({ page }) => {
 
   await page.getByRole("link", { name: "Cancelar" }).filter({ visible: true }).click();
   await crearCliente(page, { nombre: "PRUEBA José Pérez", telefono: "11 5555-0000", nota: "Paga los viernes" });
-  await expect(page.getByText("Tel.: 11 5555-0000").filter({ visible: true })).toBeVisible();
+  await expect(page.getByText("11 5555-0000").filter({ visible: true })).toBeVisible();
   await expect(page.getByText("Paga los viernes").filter({ visible: true })).toBeVisible();
   await expect(page.getByText("Está al día").filter({ visible: true })).toBeVisible();
   await expect(page.getByTestId("saldo-cliente")).toHaveText("$ 0");
-  await expect(page.getByText("Todavía no hay movimientos.").filter({ visible: true })).toBeVisible();
+  await expect(page.getByText("Todavía no hay nada anotado.").filter({ visible: true })).toBeVisible();
   await crearCliente(page, { nombre: "PRUEBA La del 3ro" });
 
   const lista = listaClientes(page);

@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { diasDesde, formatearFecha, textoHaceDias } from "../../src/lib/fechas.ts";
+import { diasDesde, fechaCorta, formatearFecha, textoHaceDias } from "../../src/lib/fechas.ts";
 
 test("muestra las fechas en hora de Argentina", () => {
   assert.equal(formatearFecha("2026-12-14T23:20:00Z"), "14/12/2026 20:20");
@@ -17,4 +17,10 @@ test("cuenta los días por calendario argentino, no por horas", () => {
 
 test("dice hace cuánto fue en palabras", () => {
   assert.deepEqual([0, 1, 5].map(textoHaceDias), ["hoy", "ayer", "hace 5 días"]);
+});
+
+test("fecha corta para el margen, con el año solo si no es el actual", () => {
+  const ahora = new Date("2026-12-29T15:00:00Z");
+  assert.deepEqual(fechaCorta("2026-12-27T01:00:00Z", ahora), { dia: "26 dic", anio: null });
+  assert.deepEqual(fechaCorta("2026-01-01T02:00:00Z", ahora), { dia: "31 dic", anio: 2025 });
 });

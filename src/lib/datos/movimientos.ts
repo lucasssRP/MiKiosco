@@ -12,12 +12,14 @@ export const LARGO_MAXIMO_NOTA_MOVIMIENTO = 200;
 export const LARGO_MAXIMO_MOTIVO = 200;
 
 export type TipoMovimiento = "fiado" | "pago";
+export type MedioPago = "efectivo" | "transferencia";
 
 export type Movimiento = {
   id: string;
   tipo: TipoMovimiento;
   monto_centavos: number;
   nota: string | null;
+  medio_pago: MedioPago | null; // Solo en pagos. Vacío en los anteriores a esta versión.
   fecha: string;
   anulado_en: string | null;
   motivo_anulacion: string | null;
@@ -30,7 +32,7 @@ export const listarMovimientos = cache(async (clienteId: string): Promise<Movimi
   const supabase = await crearClienteServidor();
   const { data, error } = await supabase
     .from("movimientos")
-    .select("id, tipo, monto_centavos, nota, fecha, anulado_en, motivo_anulacion")
+    .select("id, tipo, monto_centavos, nota, medio_pago, fecha, anulado_en, motivo_anulacion")
     .eq("cliente_id", clienteId)
     .order("fecha", { ascending: false })
     .order("id", { ascending: false });

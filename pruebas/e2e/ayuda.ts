@@ -14,7 +14,7 @@ export async function crearCuentaConKiosco(page: Page) {
   await expect(page.getByRole("heading", { name: "¡Bienvenido!" }).filter({ visible: true })).toBeVisible();
   await page.getByLabel("Nombre del kiosco").filter({ visible: true }).fill("PRUEBA Kiosco E2E");
   await page.getByLabel("Nombre del kiosco").filter({ visible: true }).press("Enter");
-  await expect(page.getByText("Lo que te deben")).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Lo que te deben" })).toBeVisible();
   return email;
 }
 

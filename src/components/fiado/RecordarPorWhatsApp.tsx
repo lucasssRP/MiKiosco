@@ -1,4 +1,5 @@
 import { claseBoton } from "@/components/Botones";
+import { IconoWhatsApp } from "@/components/Iconos";
 import { formatearPesos } from "@/lib/montos";
 import { linkWhatsApp, mensajeRecordatorio, telefonoParaWhatsApp } from "@/lib/whatsapp";
 
@@ -20,11 +21,12 @@ export function RecordarPorWhatsApp({
 
   if (motivo || !numero.ok) {
     return (
-      <div className="flex max-w-xs flex-col gap-1">
-        <button type="button" disabled aria-describedby="motivo-whatsapp" className={claseBoton("whatsapp")}>
+      <div className="flex flex-col gap-1.5">
+        <button type="button" disabled aria-describedby="motivo-whatsapp" className={claseBoton("whatsapp", "mediano", "w-full")}>
+          <IconoWhatsApp />
           Recordar por WhatsApp
         </button>
-        <p id="motivo-whatsapp" className="max-w-sm text-base text-gray-700">
+        <p id="motivo-whatsapp" className="text-13 text-gris">
           {motivo}
         </p>
       </div>
@@ -33,7 +35,13 @@ export function RecordarPorWhatsApp({
 
   const mensaje = mensajeRecordatorio(nombreCliente, nombreKiosco, formatearPesos(saldoCentavos));
   return (
-    <a href={linkWhatsApp(numero.numero, mensaje)} target="_blank" rel="noopener noreferrer" className={claseBoton("whatsapp")}>
+    <a
+      href={linkWhatsApp(numero.numero, mensaje)}
+      target="_blank"
+      rel="noopener noreferrer"
+      className={claseBoton("whatsapp", "mediano", "w-full")}
+    >
+      <IconoWhatsApp />
       Recordar por WhatsApp
     </a>
   );

@@ -4,6 +4,7 @@ import {
   calcularSaldo,
   coincideBusqueda,
   ordenarPorDeuda,
+  saldosDespuesDeCadaUno,
   totalLoQueTeDeben,
   type MovimientoParaSaldo,
 } from "../../src/lib/saldos.ts";
@@ -68,4 +69,14 @@ test("el buscador ignora mayúsculas y tildes, y busca por teléfono", () => {
   assert.ok(!coincideBusqueda(jose, "maria"));
   assert.ok(!coincideBusqueda(jose, "11")); // muy pocas cifras para buscar por teléfono
   assert.ok(!coincideBusqueda({ nombre: "Sin tel", telefono: null }, "5555"));
+});
+
+test("saldo después de cada movimiento, sin contar los anulados", () => {
+  const movimientos = [
+    { id: "d", ...pago(70000) },
+    { id: "c", ...fiado(99999, true) },
+    { id: "b", ...fiado(20000) },
+    { id: "a", ...fiado(50000) },
+  ]; // del más nuevo al más viejo
+  assert.deepEqual([...saldosDespuesDeCadaUno(movimientos)], [["a", 50000], ["b", 70000], ["d", 0]]);
 });

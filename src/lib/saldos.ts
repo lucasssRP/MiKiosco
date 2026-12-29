@@ -21,6 +21,19 @@ export function calcularSaldo(movimientos: MovimientoParaSaldo[]): Saldo {
   return { totalFiadoCentavos, totalPagadoCentavos, saldoCentavos: totalFiadoCentavos - totalPagadoCentavos };
 }
 
+// Cuánto debía el cliente justo después de cada movimiento vigente (por id).
+// Recibe los movimientos como los da la base: del más nuevo al más viejo.
+export function saldosDespuesDeCadaUno(movimientos: (MovimientoParaSaldo & { id: string })[]): Map<string, number> {
+  const saldos = new Map<string, number>();
+  let saldo = 0;
+  for (const m of [...movimientos].reverse()) {
+    if (m.anulado_en) continue;
+    saldo += m.tipo === "fiado" ? m.monto_centavos : -m.monto_centavos;
+    saldos.set(m.id, saldo);
+  }
+  return saldos;
+}
+
 // "Lo que te deben": suma solo los saldos positivos. Un cliente con saldo a favor
 // (pagó de más) no achica lo que te deben los demás.
 export function totalLoQueTeDeben(saldosCentavos: number[]): number {

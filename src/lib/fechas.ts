@@ -41,3 +41,11 @@ export function textoHaceDias(dias: number): string {
   if (dias === 1) return "ayer";
   return `hace ${dias} días`;
 }
+
+const MESES = ["ene", "feb", "mar", "abr", "may", "jun", "jul", "ago", "sep", "oct", "nov", "dic"];
+
+// "26 dic" y el año solo si no es el actual, para el margen del cuaderno.
+export function fechaCorta(iso: string, ahora: Date): { dia: string; anio: number | null } {
+  const { dia, mes, anio } = diaArgentino(new Date(iso));
+  return { dia: `${dia} ${MESES[mes - 1]}`, anio: anio === diaArgentino(ahora).anio ? null : anio };
+}

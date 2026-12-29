@@ -30,13 +30,13 @@ test("anotar fiados y pagos actualiza el saldo, el total y el orden", async ({ p
   await anotar(page, "pago", "5000,50");
   await expect(page.getByText("Registraste un pago de $ 5.000,50.").filter({ visible: true })).toBeVisible();
   await expect(saldoCliente(page)).toHaveText("$ 13.499,50");
-  await expect(page.getByText("Fiado en total $ 18.500 · Pagó $ 5.000,50").filter({ visible: true })).toBeVisible();
+  await expect(page.getByText("Pagó por última vez hoy").filter({ visible: true })).toBeVisible();
   await expect(totalTeDeben(page)).toHaveText("$ 15.499,50");
 
   // Historial: el más nuevo primero.
   await expect(movimientos(page)).toHaveCount(2);
-  await expect(movimientos(page).nth(0)).toContainText("Pago $ 5.000,50");
-  await expect(movimientos(page).nth(1)).toContainText("Fiado $ 18.500");
+  await expect(movimientos(page).nth(0)).toContainText("− $ 5.000,50");
+  await expect(movimientos(page).nth(1)).toContainText("+ $ 18.500");
   await expect(movimientos(page).nth(1)).toContainText("Pan y leche");
 
   // Paga de más: queda saldo a favor, que no resta de lo que te deben los demás.

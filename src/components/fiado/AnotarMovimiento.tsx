@@ -40,14 +40,14 @@ export function AnotarMovimiento({ clienteId, largoNota }: { clienteId: string; 
 
   return (
     <div className="flex flex-col gap-4">
-      <div className="flex flex-wrap gap-3">
+      <div className="flex gap-2.5">
         {(["fiado", "pago"] as const).map((t) => (
           <Boton
             key={t}
             variante={t}
             aria-expanded={tipo === t}
             aria-keyshortcuts={TEXTOS[t].atajo.toUpperCase()}
-            className="min-w-48 flex-1 py-4 text-xl"
+            className="flex-1 px-2 text-17"
             onClick={() => setTipo(t)}
           >
             {TEXTOS[t].boton}
@@ -81,7 +81,7 @@ export function AnotarMovimiento({ clienteId, largoNota }: { clienteId: string; 
             placeholder="Por ejemplo: 18.500"
           />
           <Campo etiqueta="Nota (opcional)" name="nota" autoComplete="off" maxLength={largoNota} placeholder="Por ejemplo: pan y leche" />
-          <div className="flex flex-wrap gap-3">
+          <div className="flex gap-2.5">
             <Boton type="submit" variante={tipo} disabled={enviando} className="min-w-48 flex-1">
               {enviando ? "Guardando…" : TEXTOS[tipo].guardar}
             </Boton>
