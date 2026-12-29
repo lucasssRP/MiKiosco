@@ -8,9 +8,10 @@ import {
   anularMovimiento,
   LARGO_MAXIMO_MOTIVO,
   LARGO_MAXIMO_NOTA_MOVIMIENTO,
+  type MedioPago,
 } from "../datos/movimientos";
 import { MENSAJE_GENERICO } from "../erroresAuth";
-import { formatearPesos, textoACentavos } from "../montos";
+import { textoACentavos } from "../montos";
 
 // Acciones de la libreta: anotar un fiado, registrar un pago y anular.
 
@@ -24,6 +25,8 @@ function texto(datos: FormData, campo: string) {
 export async function anotar(_anterior: EstadoMovimiento, datos: FormData): Promise<EstadoMovimiento> {
   const tipo = texto(datos, "tipo");
   if (tipo !== "fiado" && tipo !== "pago") return { error: MENSAJE_GENERICO };
+  const medio = texto(datos, "medio_pago");
+  if (tipo === "pago" && medio !== "efectivo" && medio !== "transferencia") return { error: "Elegí cómo te paga." };
   const monto = textoACentavos(texto(datos, "monto"));
   if (!monto.ok) return { error: monto.error };
   const nota = texto(datos, "nota");
@@ -36,14 +39,19 @@ export async function anotar(_anterior: EstadoMovimiento, datos: FormData): Prom
   if (!cliente.activo) return { error: "Este cliente está archivado. Volvé a activarlo para anotarle algo." };
 
   try {
-    await anotarMovimiento({ clienteId: cliente.id, tipo, montoCentavos: monto.centavos, nota: nota || null });
+    await anotarMovimiento({
+      clienteId: cliente.id,
+      tipo,
+      montoCentavos: monto.centavos,
+      nota: nota || null,
+      medioPago: tipo === "pago" ? (medio as MedioPago) : null,
+    });
   } catch (e) {
     console.error(e);
     return { error: MENSAJE_GENERICO };
   }
   revalidatePath("/", "layout");
-  if (tipo === "fiado") redirect(`/clientes/${cliente.id}`);
-  return { exito: `Registraste un pago de ${formatearPesos(monto.centavos)}.` };
+  redirect(`/clientes/${cliente.id}`); // A la cuenta, donde se ve lo recién anotado y el saldo nuevo.
 }
 
 export async function anular(_anterior: EstadoMovimiento, datos: FormData): Promise<EstadoMovimiento> {

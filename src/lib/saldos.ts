@@ -72,3 +72,8 @@ export function avisoDeTope(saldoNuevoCentavos: number, topeCentavos: number | n
   if (saldoNuevoCentavos > topeCentavos) return "pasado";
   return saldoNuevoCentavos * 100 >= topeCentavos * 80 ? "cerca" : null;
 }
+
+// "La mitad" de la deuda, redondeada al peso (sin centavos). Nunca da cero.
+export function mitadDelSaldo(saldoCentavos: number): number {
+  return Math.round(saldoCentavos / 200) * 100 || saldoCentavos;
+}

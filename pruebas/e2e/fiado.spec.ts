@@ -27,7 +27,6 @@ test("anotar fiados y pagos actualiza el saldo, el total y el orden", async ({ p
   await expect(filas.nth(1)).toContainText("PRUEBA Ana");
 
   await anotar(page, "pago", "5000,50");
-  await expect(page.getByText("Registraste un pago de $ 5.000,50.").filter({ visible: true })).toBeVisible();
   await expect(saldoCliente(page)).toHaveText("$ 13.499,50");
   await expect(page.getByText("Pagó por última vez hoy").filter({ visible: true })).toBeVisible();
   await expect(totalTeDeben(page)).toHaveText("$ 15.499,50");
@@ -37,6 +36,8 @@ test("anotar fiados y pagos actualiza el saldo, el total y el orden", async ({ p
   await expect(movimientos(page).nth(0)).toContainText("− $ 5.000,50");
   await expect(movimientos(page).nth(1)).toContainText("+ $ 18.500");
   await expect(movimientos(page).nth(1)).toContainText("Pan y leche");
+
+  await expect(movimientos(page).nth(0)).toContainText("Pagó en efectivo");
 
   // Paga de más: queda saldo a favor, que no resta de lo que te deben los demás.
   await anotar(page, "pago", "14.000");
@@ -100,4 +101,33 @@ test("a un cliente archivado no se le puede anotar", async ({ page }) => {
   // Lo que debe sigue contando en el total, con la aclaración.
   await expect(totalTeDeben(page)).toHaveText("$ 300");
   await expect(page.getByText("Incluye $ 300 de clientes archivados.").filter({ visible: true })).toBeVisible();
+});
+
+test("registrar pago: la mitad, por transferencia, y después todo", async ({ page }) => {
+  await crearCuentaConKiosco(page);
+  await crearCliente(page, { nombre: "PRUEBA Fede" });
+  await anotar(page, "fiado", "9.000");
+
+  const abrirPago = () => page.getByRole("main").getByRole("link", { name: "Registrar pago" }).filter({ visible: true }).click();
+  const pago = page.getByRole("form", { name: "Registrar pago" }).filter({ visible: true });
+  const opcion = (nombre: string | RegExp) => pago.getByRole("button", { name: nombre });
+
+  await abrirPago();
+  await expect(opcion("Efectivo")).toHaveAttribute("aria-pressed", "true");
+  await opcion("La mitad").click();
+  await expect(pago.getByText("Queda debiendo $ 4.500")).toBeVisible();
+  await opcion("Transferencia").click();
+  await opcion("Guardar pago").click();
+  await expect(saldoCliente(page)).toHaveText("$ 4.500");
+  await expect(movimientos(page).nth(0)).toContainText("Pagó por transferencia");
+
+  // Al volver empieza de cero, también el medio de pago.
+  await abrirPago();
+  await expect(opcion("Efectivo")).toHaveAttribute("aria-pressed", "true");
+  await opcion(/^Paga todo: \$\s4\.500$/).click();
+  await expect(pago.getByText("Queda al día")).toBeVisible();
+  await opcion("Guardar pago").click();
+  await expect(page.getByText("Está al día").filter({ visible: true })).toBeVisible();
+  await expect(movimientos(page).nth(0)).toContainText("Pagó todo");
+  await expect(movimientos(page).nth(0)).toContainText("Pago en efectivo");
 });

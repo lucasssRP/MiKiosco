@@ -39,7 +39,7 @@ export function totalTeDeben(page: Page) {
 export async function anotar(page: Page, tipo: "fiado" | "pago", monto: string, nota?: string) {
   const boton = tipo === "fiado" ? "Anotar fiado" : "Registrar pago";
   // En computadora el inicio (a la izquierda) también tiene "Anotar fiado": usamos el de la cuenta.
-  await page.getByRole("main").getByRole(tipo === "fiado" ? "link" : "button", { name: boton }).filter({ visible: true }).click();
+  await page.getByRole("main").getByRole("link", { name: boton }).filter({ visible: true }).click();
   const formulario = page.getByRole("form", { name: boton }).filter({ visible: true });
   await expect(formulario.getByLabel("Monto en pesos")).toBeFocused();
   await formulario.getByLabel("Monto en pesos").fill(monto);

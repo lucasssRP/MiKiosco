@@ -4,6 +4,7 @@ import {
   avisoDeTope,
   calcularSaldo,
   coincideBusqueda,
+  mitadDelSaldo,
   ordenarPorDeuda,
   saldosDespuesDeCadaUno,
   totalLoQueTeDeben,
@@ -88,4 +89,10 @@ test("avisa si se pasa del tope o si está por pasarse", () => {
   assert.equal(avisoDeTope(1600000, 2000000), "cerca");
   assert.equal(avisoDeTope(2000000, 2000000), "cerca");
   assert.equal(avisoDeTope(2000001, 2000000), "pasado");
+});
+
+test("la mitad de la deuda, en pesos enteros", () => {
+  assert.equal(mitadDelSaldo(1850000), 925000);
+  assert.equal(mitadDelSaldo(100100), 50100); // $ 1.001 → $ 501
+  assert.equal(mitadDelSaldo(50), 50);
 });

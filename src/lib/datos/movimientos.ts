@@ -45,6 +45,7 @@ export type NuevoMovimiento = {
   tipo: TipoMovimiento;
   montoCentavos: number;
   nota: string | null;
+  medioPago: MedioPago | null; // Solo en pagos.
 };
 
 // Anota un fiado o un pago. La fecha la pone la base (ahora).
@@ -57,6 +58,7 @@ export async function anotarMovimiento(m: NuevoMovimiento): Promise<void> {
     tipo: m.tipo,
     monto_centavos: m.montoCentavos,
     nota: m.nota,
+    medio_pago: m.medioPago,
   });
   if (error) throw new Error(`No se pudo anotar el movimiento: ${error.message}`);
 }

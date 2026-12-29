@@ -2,7 +2,7 @@ import { Suspense } from "react";
 import { notFound } from "next/navigation";
 import { BotonLink, claseBoton } from "@/components/Botones";
 import { IconoEditar } from "@/components/Iconos";
-import { AnotarMovimiento } from "@/components/fiado/AnotarMovimiento";
+import { BotonesCuenta } from "@/components/fiado/BotonesCuenta";
 import { Historial } from "@/components/fiado/Historial";
 import { Pantalla } from "@/components/fiado/Pantalla";
 import { RecordarPorWhatsApp } from "@/components/fiado/RecordarPorWhatsApp";
@@ -10,7 +10,7 @@ import { SaldoCliente } from "@/components/fiado/SaldoCliente";
 import { desarchivarCliente } from "@/lib/acciones/clientes";
 import { obtenerCliente } from "@/lib/datos/clientes";
 import { exigirKiosco } from "@/lib/datos/kioscos";
-import { LARGO_MAXIMO_MOTIVO, LARGO_MAXIMO_NOTA_MOVIMIENTO, listarMovimientos } from "@/lib/datos/movimientos";
+import { LARGO_MAXIMO_MOTIVO, listarMovimientos } from "@/lib/datos/movimientos";
 import { diasDesde, textoHaceDias } from "@/lib/fechas";
 import { calcularSaldo } from "@/lib/saldos";
 
@@ -43,7 +43,7 @@ async function Contenido({ params }: { params: PageProps<"/clientes/[id]">["para
 
       {cliente.activo ? (
         <div className="px-5 pb-2.5">
-          <AnotarMovimiento key={cliente.id} clienteId={cliente.id} largoNota={LARGO_MAXIMO_NOTA_MOVIMIENTO} />
+          <BotonesCuenta clienteId={cliente.id} />
         </div>
       ) : (
         <div className="mx-5 mb-4 flex flex-col gap-3 rounded-2xl bg-azul-suave p-4 text-15">
