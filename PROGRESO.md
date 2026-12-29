@@ -1,6 +1,24 @@
 # Progreso del módulo de fiado
 
-Última actualización: 14/12/2026.
+Última actualización: 29/12/2026.
+
+## Rediseño para celular (29/12/2026)
+
+Las 6 pantallas del diseño, un commit por pantalla, y una migración nueva
+(`20261229120000_tope_medio_alias.sql`), que **hay que aplicar en Supabase antes de usar esta versión**.
+Donde esto y lo de más abajo no coincidan, vale esto.
+
+Decisiones para revisar:
+
+- **Días sin pagar:** desde el último pago; si con ese pago quedó al día, desde el primer fiado
+  posterior. En rojo a partir de 30 días.
+- **Tope de fiado:** solo avisa (cerca = 80 %). Deja guardar igual.
+- **Agregados que el dibujo no tenía:** "Editar" en la cuenta, "Mi kiosco" (alias y Salir) tocando el
+  nombre del kiosco, "Mostrar archivados" al final de la lista, y tocar un movimiento para anularlo.
+- **La nota del cliente** se carga desde "Editar". La nota de un pago, solo en computadora.
+- **WhatsApp:** firma con el nombre del kiosco, y saluda sin lo que está entre paréntesis
+  ("Marta (la del 3°)" → "Marta"). Revisar los textos "Cortito" y "Más firme".
+- **"Fiado en total / Pagó"** ya no se muestra en la cuenta, porque el diseño no lo tiene.
 
 ## Qué está terminado
 
