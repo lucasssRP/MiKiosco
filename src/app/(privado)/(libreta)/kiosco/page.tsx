@@ -1,4 +1,5 @@
 import { Suspense } from "react";
+import { BotonLink, claseBoton } from "@/components/Botones";
 import { BotonSalir } from "@/components/BotonSalir";
 import { FormularioAlias } from "@/components/fiado/FormularioAlias";
 import { Pantalla } from "@/components/fiado/Pantalla";
@@ -16,7 +17,21 @@ async function Contenido() {
       <section className="flex flex-col items-start gap-2 border-t border-renglon pt-5">
         <h2 className="text-15 font-semibold">Tu cuenta</h2>
         <p className="break-all text-gris">{usuario.email}</p>
+        <BotonLink href="/nueva-contrasena" variante="secundario" tamano="chico">
+          Cambiar contraseña
+        </BotonLink>
         <BotonSalir />
+      </section>
+      <section className="flex flex-col items-start gap-2 border-t border-renglon pt-5">
+        <h2 className="text-15 font-semibold">Copia de tu libreta</h2>
+        <p className="text-gris">
+          Un archivo para abrir con Excel, con todos tus clientes y lo anotado. Bajalo cada tanto y guardalo en un lugar
+          seguro: tiene datos de tus clientes.
+        </p>
+        {/* Es un archivo, no una pantalla: por eso no usa Link. */}
+        <a href="/kiosco/copia" download className={claseBoton("secundario", "chico")}>
+          Descargar copia
+        </a>
       </section>
     </div>
   );

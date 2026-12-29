@@ -49,3 +49,9 @@ export function fechaCorta(iso: string, ahora: Date): { dia: string; anio: numbe
   const { dia, mes, anio } = diaArgentino(new Date(iso));
   return { dia: `${dia} ${MESES[mes - 1]}`, anio: anio === diaArgentino(ahora).anio ? null : anio };
 }
+
+// "2026-12-29", para el nombre de un archivo.
+export function fechaParaArchivo(fecha: Date): string {
+  const { dia, mes, anio } = diaArgentino(fecha);
+  return `${anio}-${String(mes).padStart(2, "0")}-${String(dia).padStart(2, "0")}`;
+}
