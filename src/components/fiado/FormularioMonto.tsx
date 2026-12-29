@@ -4,7 +4,7 @@ import { useRouter } from "next/navigation";
 import { useActionState, type ReactNode } from "react";
 import { BotonPrincipal, MensajeFormulario } from "@/components/Formulario";
 import { anotar, type EstadoMovimiento } from "@/lib/acciones/movimientos";
-import { tocarTecla } from "@/lib/montos";
+import { textoACentavos, tocarTecla } from "@/lib/montos";
 import { CampoMonto } from "./CampoMonto";
 import { BarraInferior } from "./Pantalla";
 import { Teclado } from "./Teclado";
@@ -33,6 +33,10 @@ export function FormularioMonto({
   const router = useRouter();
   const [estado, accion] = useActionState<EstadoMovimiento, FormData>(anotar, {});
 
+  // Si el monto no sirve (por ejemplo, un cero de más) lo dice ahí mismo, antes de guardar.
+  const leido = textoACentavos(monto);
+  const errorMonto = monto && !leido.ok ? leido.error : null;
+
   return (
     <form
       action={accion}
@@ -46,7 +50,7 @@ export function FormularioMonto({
       <div className="px-5 pt-(--aire-arriba) pb-(--aire-abajo) text-center text-15">
         <p className="text-gris">{pregunta}</p>
         <CampoMonto texto={monto} alCambiar={alCambiarMonto} className={tipo === "fiado" ? "text-azul" : "text-verde"} />
-        {resumen}
+        {errorMonto ? <p className="font-semibold text-rojo">{errorMonto}</p> : resumen}
       </div>
 
       {estado.error && (

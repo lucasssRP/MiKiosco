@@ -6,6 +6,7 @@
     "dev": "next dev",
     "build": "next build",
     "start": "next start",
+    "celular": "next build && next start",
     "lint": "eslint",
     "test": "node --test \"pruebas/unidad/*.test.ts\"",
     "e2e": "playwright test"

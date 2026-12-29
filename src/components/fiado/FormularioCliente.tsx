@@ -34,7 +34,7 @@ export function FormularioCliente({ cliente, largos }: Props) {
           etiqueta="Nombre o apodo"
           name="nombre"
           required
-          autoFocus
+          autoFocus={!cliente} // Al editar no: en el celular se abriría el teclado y taparía el resto.
           autoComplete="off"
           maxLength={largos.nombre}
           value={nombre}

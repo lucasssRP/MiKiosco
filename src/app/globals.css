@@ -69,14 +69,14 @@ body {
     .pantalla-monto {
       --alto-tecla: 3.5rem;
       --aire-arriba: 0.75rem;
-      --aire-abajo: 1.25rem;
+      --aire-abajo: 1.5rem;
     }
   }
   @media (max-height: 700px) {
     .pantalla-monto {
       --alto-tecla: 2.75rem;
       --aire-arriba: 0.25rem;
-      --aire-abajo: 1.25rem;
+      --aire-abajo: 1.5rem;
     }
   }
 }

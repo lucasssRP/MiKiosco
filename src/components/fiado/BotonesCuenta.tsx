@@ -27,10 +27,10 @@ export function BotonesCuenta({ clienteId }: { clienteId: string }) {
 
   return (
     <div className="flex gap-2.5">
-      <BotonLink href={fiado} variante="fiado" aria-keyshortcuts="F" className="flex-1 px-2 text-17">
+      <BotonLink href={fiado} variante="fiado" tamano="mitad" aria-keyshortcuts="F">
         Anotar fiado
       </BotonLink>
-      <BotonLink href={pago} variante="pago" aria-keyshortcuts="P" className="flex-1 px-2 text-17">
+      <BotonLink href={pago} variante="pago" tamano="mitad" aria-keyshortcuts="P">
         Registrar pago
       </BotonLink>
     </div>

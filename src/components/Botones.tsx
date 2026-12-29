@@ -3,7 +3,7 @@ import type { ButtonHTMLAttributes, ComponentProps } from "react";
 
 // Estilos de botón compartidos, para que todos se vean igual y se adapten en un solo lugar.
 export type VarianteBoton = "principal" | "secundario" | "fiado" | "pago" | "peligro" | "whatsapp";
-export type TamanoBoton = "grande" | "mediano" | "chico";
+export type TamanoBoton = "grande" | "mitad" | "mediano" | "chico";
 
 // Todo lo que se toca mide 44 px de alto o más.
 const base =
@@ -11,6 +11,7 @@ const base =
 
 const tamanos: Record<TamanoBoton, string> = {
   grande: "min-h-15 gap-2.5 rounded-2xl px-4 text-19 font-bold",
+  mitad: "min-h-15 flex-1 rounded-2xl px-2 text-17 font-bold", // Dos botones grandes, uno al lado del otro.
   mediano: "min-h-13 gap-2.5 rounded-2xl px-4 text-16 font-semibold",
   chico: "min-h-11 gap-2 rounded-xl px-3.5 text-15 font-semibold",
 };
