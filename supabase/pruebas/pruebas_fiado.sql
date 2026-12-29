@@ -411,6 +411,45 @@ begin
     r_det := r_det || 'Al día: vacío. Vuelve a deber: desde ese fiado. Paga una parte: desde ese pago'::text;
 
     -- ---------------------------------------------------------------
+    -- g) Límites: aunque alguien se saltee la web, la base no acepta textos ni montos enormes.
+    -- ---------------------------------------------------------------
+    declare
+      intento text;
+      intentos text[] := array[
+        format('update public.kioscos set nombre = repeat(''x'', 81) where id = %L', k_a),
+        format('insert into public.clientes (kiosco_id, nombre) values (%L, repeat(''x'', 81))', k_a),
+        format('insert into public.clientes (kiosco_id, nombre, telefono) values (%L, ''PRUEBA'', repeat(''1'', 31))', k_a),
+        format('insert into public.clientes (kiosco_id, nombre, nota) values (%L, ''PRUEBA'', repeat(''x'', 301))', k_a),
+        format('insert into public.clientes (kiosco_id, nombre, tope_fiado_centavos) values (%L, ''PRUEBA'', 1000000001)', k_a),
+        format('insert into public.movimientos (kiosco_id, cliente_id, tipo, monto_centavos, nota) values (%L, %L, ''fiado'', 100, repeat(''x'', 201))', k_a, c_a1),
+        format('insert into public.movimientos (kiosco_id, cliente_id, tipo, monto_centavos) values (%L, %L, ''fiado'', 1000000001)', k_a, c_a1),
+        format('update public.movimientos set anulado_en = now(), motivo_anulacion = repeat(''x'', 201) where id = %L', m_a1)
+      ];
+    begin
+      num := 0;
+      foreach intento in array intentos loop
+        begin
+          execute intento;
+        exception when check_violation then num := num + 1;
+        end;
+      end loop;
+      r_prueba := r_prueba || 'g) La base rechaza textos y montos ENORMES'::text;
+      r_ok := r_ok || (num = array_length(intentos, 1));
+      r_det := r_det || format('Rechazados: %s de %s', num, array_length(intentos, 1));
+
+      begin
+        insert into public.clientes (kiosco_id, nombre, telefono, nota, tope_fiado_centavos)
+          values (k_a, repeat('ñ', 80), repeat('1', 30), repeat('ñ', 300), 1000000000) returning id into c_dias;
+        insert into public.movimientos (kiosco_id, cliente_id, tipo, monto_centavos, nota)
+          values (k_a, c_dias, 'fiado', 1000000000, repeat('ñ', 200));
+        ok := true; msg := 'Aceptado';
+      exception when others then ok := false; msg := 'Rechazó algo permitido: ' || sqlerrm;
+      end;
+      r_prueba := r_prueba || 'g) Lo que entra justo en el límite se puede guardar'::text;
+      r_ok := r_ok || ok; r_det := r_det || msg;
+    end;
+
+    -- ---------------------------------------------------------------
     -- Fin: forzamos un error para que se deshaga todo lo de prueba.
     -- ---------------------------------------------------------------
     raise exception 'FIN_PRUEBAS';
