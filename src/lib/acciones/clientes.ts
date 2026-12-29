@@ -12,6 +12,7 @@ import {
   type DatosCliente,
 } from "../datos/clientes";
 import { MENSAJE_GENERICO } from "../erroresAuth";
+import { textoACentavos } from "../montos";
 import type { EstadoFormulario } from "./cuenta";
 
 // Acciones de los formularios de clientes. Corren en el servidor; la sesión y el kiosco
@@ -22,7 +23,17 @@ function texto(datos: FormData, campo: string) {
   return (typeof valor === "string" ? valor : "").trim().replace(/\s+/g, " ");
 }
 
-function leerCliente(datos: FormData): { ok: true; cliente: DatosCliente } | { ok: false; error: string } {
+// Un monto que se puede dejar vacío (null).
+function montoOpcional(datos: FormData, campo: string, etiqueta: string) {
+  const escrito = texto(datos, campo);
+  if (!escrito) return { ok: true, centavos: null } as const;
+  const monto = textoACentavos(escrito);
+  return monto.ok ? monto : ({ ok: false, error: `${etiqueta}: ${monto.error}` } as const);
+}
+
+type ClienteLeido = { ok: true; cliente: DatosCliente; deudaCentavos: number | null };
+
+function leerCliente(datos: FormData): ClienteLeido | { ok: false; error: string } {
   const nombre = texto(datos, "nombre");
   const telefono = texto(datos, "telefono");
   const nota = texto(datos, "nota");
@@ -37,7 +48,15 @@ function leerCliente(datos: FormData): { ok: true; cliente: DatosCliente } | { o
   if (nota.length > LARGO_MAXIMO_NOTA_CLIENTE) {
     return { ok: false, error: `La nota puede tener hasta ${LARGO_MAXIMO_NOTA_CLIENTE} letras.` };
   }
-  return { ok: true, cliente: { nombre, telefono: telefono || null, nota: nota || null } };
+  const tope = montoOpcional(datos, "tope", "Hasta cuánto le fiás");
+  if (!tope.ok) return tope;
+  const deuda = montoOpcional(datos, "deuda", "Deuda del cuaderno");
+  if (!deuda.ok) return deuda;
+  return {
+    ok: true,
+    cliente: { nombre, telefono: telefono || null, nota: nota || null, tope_fiado_centavos: tope.centavos },
+    deudaCentavos: deuda.centavos,
+  };
 }
 
 export async function guardarCliente(_anterior: EstadoFormulario, datos: FormData): Promise<EstadoFormulario> {
@@ -51,7 +70,7 @@ export async function guardarCliente(_anterior: EstadoFormulario, datos: FormDat
       if (!(await editarCliente(id, leido.cliente))) return { error: "No encontramos ese cliente." };
       destino = `/clientes/${id}`;
     } else {
-      destino = `/clientes/${await crearCliente(leido.cliente)}`;
+      destino = `/clientes/${await crearCliente(leido.cliente, leido.deudaCentavos)}`;
     }
   } catch (e) {
     console.error(e);

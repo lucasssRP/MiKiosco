@@ -18,11 +18,10 @@ export async function crearCuentaConKiosco(page: Page) {
   return email;
 }
 
-export async function crearCliente(page: Page, datos: { nombre: string; telefono?: string; nota?: string }) {
+export async function crearCliente(page: Page, datos: { nombre: string; telefono?: string }) {
   await page.getByRole("link", { name: "Nuevo cliente" }).filter({ visible: true }).click();
   await page.getByLabel("Nombre o apodo").filter({ visible: true }).fill(datos.nombre);
   if (datos.telefono) await page.getByRole("textbox", { name: /^Teléfono/ }).filter({ visible: true }).fill(datos.telefono);
-  if (datos.nota) await page.getByLabel("Nota (opcional)").filter({ visible: true }).fill(datos.nota);
   await page.getByLabel("Nombre o apodo").filter({ visible: true }).press("Enter");
   await expect(page.getByRole("heading", { level: 1, name: datos.nombre }).filter({ visible: true })).toBeVisible();
 }

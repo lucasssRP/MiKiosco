@@ -28,7 +28,12 @@ export type ClienteConSaldo = Cliente & {
   diasUltimoFiado: number | null; // null = nunca se le fió
 };
 
-export type DatosCliente = { nombre: string; telefono: string | null; nota: string | null };
+export type DatosCliente = {
+  nombre: string;
+  telefono: string | null;
+  nota: string | null;
+  tope_fiado_centavos: number | null;
+};
 
 const COLUMNAS = "id, nombre, telefono, nota, tope_fiado_centavos, activo";
 
@@ -74,16 +79,21 @@ export const obtenerCliente = cache(async (id: string): Promise<Cliente | null> 
   return data;
 });
 
-export async function crearCliente(datos: DatosCliente): Promise<string> {
+// Crea el cliente y, si ya debía algo en el cuaderno, anota esa deuda como su primer fiado.
+// La base hace las dos cosas juntas: si una falla, no queda ninguna.
+export async function crearCliente(datos: DatosCliente, deudaCuadernoCentavos: number | null): Promise<string> {
   const kiosco = await exigirKiosco();
   const supabase = await crearClienteServidor();
-  const { data, error } = await supabase
-    .from("clientes")
-    .insert({ kiosco_id: kiosco.id, ...datos })
-    .select("id")
-    .single();
+  const { data, error } = await supabase.rpc("crear_cliente", {
+    p_kiosco_id: kiosco.id,
+    p_nombre: datos.nombre,
+    p_telefono: datos.telefono,
+    p_nota: datos.nota,
+    p_tope_fiado_centavos: datos.tope_fiado_centavos,
+    p_deuda_cuaderno_centavos: deudaCuadernoCentavos,
+  });
   if (error) throw new Error(`No se pudo crear el cliente: ${error.message}`);
-  return data.id;
+  return data;
 }
 
 // Devuelve false si el cliente no existe o no es de este kiosco.

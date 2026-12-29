@@ -1,5 +1,6 @@
 import { FormularioCliente } from "@/components/fiado/FormularioCliente";
-import { Panel } from "@/components/fiado/Panel";
+import { Pantalla } from "@/components/fiado/Pantalla";
+import { ReiniciarAlSalir } from "@/components/ReiniciarAlSalir";
 import {
   LARGO_MAXIMO_NOMBRE_CLIENTE,
   LARGO_MAXIMO_NOTA_CLIENTE,
@@ -10,10 +11,12 @@ export const metadata = { title: "Nuevo cliente · MiKiosco" };
 
 export default function NuevoCliente() {
   return (
-    <Panel titulo="Nuevo cliente">
-      <FormularioCliente
-        largos={{ nombre: LARGO_MAXIMO_NOMBRE_CLIENTE, telefono: LARGO_MAXIMO_TELEFONO, nota: LARGO_MAXIMO_NOTA_CLIENTE }}
-      />
-    </Panel>
+    <Pantalla volverA="/" titulo="Nuevo cliente">
+      <ReiniciarAlSalir>
+        <FormularioCliente
+          largos={{ nombre: LARGO_MAXIMO_NOMBRE_CLIENTE, telefono: LARGO_MAXIMO_TELEFONO, nota: LARGO_MAXIMO_NOTA_CLIENTE }}
+        />
+      </ReiniciarAlSalir>
+    </Pantalla>
   );
 }
