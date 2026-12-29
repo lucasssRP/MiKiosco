@@ -8,6 +8,8 @@ const onest = Onest({ subsets: ["latin"], variable: "--letra-onest" });
 export const metadata: Metadata = {
   title: "MiKiosco",
   description: "La libreta del kiosco: lo que te deben, en un solo lugar.",
+  // Para el iPhone: nombre abajo del ícono y pantalla completa al abrirla desde el inicio.
+  appleWebApp: { capable: true, title: "MiKiosco", statusBarStyle: "default" },
 };
 
 export const viewport: Viewport = { themeColor: "#1f3fd1" };
