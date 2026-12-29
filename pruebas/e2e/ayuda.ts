@@ -38,11 +38,12 @@ export function totalTeDeben(page: Page) {
 // Anota un fiado o un pago desde la ficha del cliente, guardando con Enter.
 export async function anotar(page: Page, tipo: "fiado" | "pago", monto: string, nota?: string) {
   const boton = tipo === "fiado" ? "Anotar fiado" : "Registrar pago";
-  await page.getByRole("button", { name: boton }).filter({ visible: true }).click();
+  // En computadora el inicio (a la izquierda) también tiene "Anotar fiado": usamos el de la cuenta.
+  await page.getByRole("main").getByRole(tipo === "fiado" ? "link" : "button", { name: boton }).filter({ visible: true }).click();
   const formulario = page.getByRole("form", { name: boton }).filter({ visible: true });
   await expect(formulario.getByLabel("Monto en pesos")).toBeFocused();
   await formulario.getByLabel("Monto en pesos").fill(monto);
-  if (nota) await formulario.getByLabel("Nota (opcional)").fill(nota);
+  if (nota) await formulario.getByLabel(tipo === "fiado" ? "Qué se llevó (opcional)" : "Nota (opcional)").fill(nota);
   await formulario.getByLabel("Monto en pesos").press("Enter");
   await expect(formulario).toBeHidden();
 }

@@ -64,3 +64,11 @@ export function coincideBusqueda(cliente: { nombre: string; telefono: string | n
   const cifras = buscado.replace(/\D/g, "");
   return cifras.length >= 3 && (cliente.telefono ?? "").replace(/\D/g, "").includes(cifras);
 }
+
+// Aviso al fiar si el cliente se pasa de su tope, o si le falta poco (llega al 80 %).
+// Es solo un aviso: el dueño decide.
+export function avisoDeTope(saldoNuevoCentavos: number, topeCentavos: number | null): "pasado" | "cerca" | null {
+  if (!topeCentavos) return null;
+  if (saldoNuevoCentavos > topeCentavos) return "pasado";
+  return saldoNuevoCentavos * 100 >= topeCentavos * 80 ? "cerca" : null;
+}

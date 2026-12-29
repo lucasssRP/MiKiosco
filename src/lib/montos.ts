@@ -27,8 +27,10 @@ export function textoACentavos(texto: string): ResultadoMonto {
     enteros = enteros.replace(/\./g, "");
   } else if (/^\d{1,3}(\.\d{3})+$/.test(limpio)) {
     enteros = limpio.replace(/\./g, ""); // "18.500" → 18500 pesos
-  } else if (/^\d+\.\d{1,2}$/.test(limpio)) {
-    [enteros, decimales] = limpio.split("."); // "1500.5" → 1500,50
+  } else if (/^(\d+|\d{1,3}(\.\d{3})+)\.\d{1,2}$/.test(limpio)) {
+    const corte = limpio.lastIndexOf("."); // "1500.5" y "1.500.5" → 1500,50
+    enteros = limpio.slice(0, corte).replace(/\./g, "");
+    decimales = limpio.slice(corte + 1);
   } else {
     enteros = limpio;
   }
@@ -66,4 +68,67 @@ export function aCentavos(valor: number | string | null | undefined): number {
   const numero = typeof valor === "string" ? Number(valor) : (valor ?? 0);
   if (!Number.isSafeInteger(numero)) throw new Error(`Monto inválido recibido de la base: ${valor}`);
   return numero;
+}
+
+// ---------------------------------------------------------------------
+// Escribir un monto con el teclado de la pantalla o con el de la computadora.
+// El texto se guarda sin el signo $ y con los puntos ya puestos: "18.500".
+// ---------------------------------------------------------------------
+
+const CIFRAS_MAXIMAS = 9; // Alcanza y sobra para el monto máximo.
+
+function ponerPuntos(cifras: string): string {
+  return cifras.replace(/\D/g, "").replace(/^0+(?=\d)/, "").replace(/\B(?=(\d{3})+(?!\d))/g, ".");
+}
+
+function estaBienAgrupado(texto: string): boolean {
+  return /^(\d*|\d{1,3}(\.\d{3})+)$/.test(texto);
+}
+
+// ¿Es el mismo texto con una sola letra agregada o borrada? (O sea: se tocó una tecla, no se pegó algo.)
+function difierenEnUnaLetra(a: string, b: string): boolean {
+  const [corto, largo] = a.length < b.length ? [a, b] : [b, a];
+  if (largo.length !== corto.length + 1) return false;
+  let i = 0;
+  while (i < corto.length && corto[i] === largo[i]) i++;
+  return corto.slice(i) === largo.slice(i + 1);
+}
+
+// Acomoda los puntos mientras se escribe. Si algo es dudoso (letras, un punto escrito a mano
+// que puede ser de miles o de centavos, algo pegado raro) lo deja como está, para no cambiar
+// el monto sin avisar: al guardar, textoACentavos lo entiende o muestra un error.
+export function acomodarMonto(anterior: string, nuevo: string): string {
+  const texto = nuevo.replace(/[$\s]/g, "");
+  if (/[^\d.,]/.test(texto)) return texto;
+  if (texto.includes(",")) {
+    const [enteros, ...resto] = texto.split(",");
+    const sePuede = resto.length === 1 && (estaBienAgrupado(enteros) || anterior.includes(","));
+    return sePuede ? `${ponerPuntos(enteros)},${resto[0]}` : texto;
+  }
+  if (estaBienAgrupado(texto)) return ponerPuntos(texto);
+  const unaTecla = difierenEnUnaLetra(texto, anterior);
+  const escribioPunto = texto.split(".").length > anterior.split(".").length;
+  return unaTecla && !escribioPunto && estaBienAgrupado(anterior) ? ponerPuntos(texto) : texto;
+}
+
+// Teclado de la pantalla: cifras, "00" y "borrar".
+export function tocarTecla(texto: string, tecla: string): string {
+  if (tecla === "borrar") return acomodarMonto(texto, texto.slice(0, -1));
+  const decimales = texto.split(",")[1];
+  if (decimales !== undefined) return decimales.length + tecla.length > 2 ? texto : texto + tecla;
+  if (!estaBienAgrupado(texto)) return texto + tecla;
+  const cifras = texto.replace(/\D/g, "") + tecla;
+  if (/^0*$/.test(cifras)) return ""; // Los ceros adelante no suman nada.
+  return cifras.length > CIFRAS_MAXIMAS ? texto : ponerPuntos(cifras);
+}
+
+// Centavos → texto para el campo del monto, sin el signo: 1850000 → "18.500".
+export function centavosATexto(centavos: number): string {
+  return formatearPesos(centavos).replace(/^\$\s/, "");
+}
+
+// Botones "+ $ 500": suman a lo que ya está escrito.
+export function sumarAlMonto(texto: string, centavos: number): string {
+  const actual = textoACentavos(texto);
+  return centavosATexto(Math.min((actual.ok ? actual.centavos : 0) + centavos, MONTO_MAXIMO_CENTAVOS));
 }

@@ -1,7 +1,8 @@
 "use client";
 
+import { useRouter } from "next/navigation";
 import { useActionState, useEffect, useState } from "react";
-import { Boton } from "@/components/Botones";
+import { Boton, BotonLink } from "@/components/Botones";
 import { Campo, MensajeFormulario } from "@/components/Formulario";
 import { anotar, type EstadoMovimiento } from "@/lib/acciones/movimientos";
 
@@ -16,6 +17,7 @@ const TEXTOS: Record<Tipo, { boton: string; titulo: string; guardar: string; ata
 // cursor en el monto: escribís, Enter y listo. Escape cancela.
 // Atajos de teclado: F abre "Anotar fiado" y P abre "Registrar pago".
 export function AnotarMovimiento({ clienteId, largoNota }: { clienteId: string; largoNota: number }) {
+  const router = useRouter();
   const [tipo, setTipo] = useState<Tipo | null>(null);
   const [estado, accion, enviando] = useActionState<EstadoMovimiento, FormData>(async (anterior, datos) => {
     const resultado = await anotar(anterior, datos);
@@ -31,17 +33,21 @@ export function AnotarMovimiento({ clienteId, largoNota }: { clienteId: string; 
       const tecla = e.key.toLowerCase();
       if (tecla === "f" || tecla === "p") {
         e.preventDefault();
-        setTipo(tecla === "f" ? "fiado" : "pago");
+        if (tecla === "f") router.push(`/clientes/${clienteId}/fiado`);
+        else setTipo("pago");
       }
     }
     window.addEventListener("keydown", alApretar);
     return () => window.removeEventListener("keydown", alApretar);
-  }, []);
+  }, [clienteId, router]);
 
   return (
     <div className="flex flex-col gap-4">
       <div className="flex gap-2.5">
-        {(["fiado", "pago"] as const).map((t) => (
+        <BotonLink href={`/clientes/${clienteId}/fiado`} variante="fiado" className="flex-1 px-2 text-17">
+          Anotar fiado
+        </BotonLink>
+        {(["pago"] as const).map((t) => (
           <Boton
             key={t}
             variante={t}

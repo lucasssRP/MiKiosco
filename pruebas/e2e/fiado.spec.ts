@@ -16,7 +16,6 @@ test("anotar fiados y pagos actualiza el saldo, el total y el orden", async ({ p
   await crearCliente(page, { nombre: "PRUEBA Beto" });
 
   await anotar(page, "fiado", "18.500", "Pan y leche");
-  await expect(page.getByText("Anotaste un fiado de $ 18.500.").filter({ visible: true })).toBeVisible();
   await expect(saldoCliente(page)).toHaveText("$ 18.500");
   await expect(page.getByText("Te debe", { exact: true }).filter({ visible: true })).toBeVisible();
   await expect(totalTeDeben(page)).toHaveText("$ 20.500");
@@ -67,14 +66,18 @@ test("el monto se valida y se puede anotar solo con el teclado", async ({ page }
     await monto.press("Enter");
     await expect(formulario.getByRole("alert")).toContainText(error);
   }
-  await expect(movimientos(page)).toHaveCount(0);
 
   // Escape cancela sin guardar.
   await monto.press("Escape");
   await expect(formulario).toBeHidden();
+  await expect(page.getByText("Todavía no hay nada anotado.").filter({ visible: true })).toBeVisible();
 
+  // Al volver a entrar empieza de cero: no aparece el monto anterior.
   await page.keyboard.press("f");
-  await monto.fill("$ 1.250");
+  await expect(monto).toBeFocused();
+  await expect(monto).toHaveValue("");
+  await page.keyboard.type("1250");
+  await expect(monto).toHaveValue(/1\.250$/);
   await monto.press("Enter");
   await expect(saldoCliente(page)).toHaveText("$ 1.250");
 
@@ -93,7 +96,7 @@ test("a un cliente archivado no se le puede anotar", async ({ page }) => {
   await page.getByRole("link", { name: "Editar" }).filter({ visible: true }).click();
   await page.getByRole("button", { name: "Archivar cliente" }).filter({ visible: true }).click();
   await expect(page.getByText("Cliente archivado.").filter({ visible: true })).toBeVisible();
-  await expect(page.getByRole("button", { name: "Anotar fiado" }).filter({ visible: true })).toHaveCount(0);
+  await expect(page.getByRole("main").getByRole("link", { name: "Anotar fiado" }).filter({ visible: true })).toHaveCount(0);
   // Lo que debe sigue contando en el total, con la aclaración.
   await expect(totalTeDeben(page)).toHaveText("$ 300");
   await expect(page.getByText("Incluye $ 300 de clientes archivados.").filter({ visible: true })).toBeVisible();

@@ -1,6 +1,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import {
+  avisoDeTope,
   calcularSaldo,
   coincideBusqueda,
   ordenarPorDeuda,
@@ -79,4 +80,12 @@ test("saldo después de cada movimiento, sin contar los anulados", () => {
     { id: "a", ...fiado(50000) },
   ]; // del más nuevo al más viejo
   assert.deepEqual([...saldosDespuesDeCadaUno(movimientos)], [["a", 50000], ["b", 70000], ["d", 0]]);
+});
+
+test("avisa si se pasa del tope o si está por pasarse", () => {
+  assert.equal(avisoDeTope(100000, null), null);
+  assert.equal(avisoDeTope(1599999, 2000000), null);
+  assert.equal(avisoDeTope(1600000, 2000000), "cerca");
+  assert.equal(avisoDeTope(2000000, 2000000), "cerca");
+  assert.equal(avisoDeTope(2000001, 2000000), "pasado");
 });

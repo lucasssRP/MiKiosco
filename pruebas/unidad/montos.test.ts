@@ -1,6 +1,15 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { aCentavos, formatearPesos as formatear, MONTO_MAXIMO_CENTAVOS, textoACentavos } from "../../src/lib/montos.ts";
+import {
+  aCentavos,
+  acomodarMonto,
+  centavosATexto,
+  formatearPesos as formatear,
+  MONTO_MAXIMO_CENTAVOS,
+  sumarAlMonto,
+  textoACentavos,
+  tocarTecla,
+} from "../../src/lib/montos.ts";
 
 // formatearPesos usa un espacio que no se corta; acá lo cambiamos por uno común para comparar.
 const formatearPesos = (c: number) => formatear(c).replace("\u00a0", " ");
@@ -30,6 +39,7 @@ test("lee montos en formato argentino y los pasa a centavos", () => {
   assert.equal(centavos(" 700 "), 70_000);
   assert.equal(centavos("1500.5"), 150_050);
   assert.equal(centavos("1500.25"), 150_025);
+  assert.equal(centavos("1.500.5"), 150_050);
   assert.equal(centavos("1"), 100);
 });
 
@@ -84,4 +94,41 @@ test("convierte lo que devuelve la base a número entero", () => {
   assert.equal(aCentavos(150), 150);
   assert.equal(aCentavos(null), 0);
   assert.throws(() => aCentavos("1.5"));
+});
+
+const teclear = (teclas: string[], desde = "") => teclas.reduce(tocarTecla, desde);
+const escribir = (texto: string, desde = "") => [...texto].reduce((t, letra) => acomodarMonto(t, t + letra), desde);
+
+test("teclado de la pantalla: arma el monto con sus puntos", () => {
+  assert.equal(teclear(["3", "6", "00"]), "3.600");
+  assert.equal(teclear(["0", "00", "5"]), "5");
+  assert.equal(teclear(["1", "0", "00", "00", "borrar"]), "10.000");
+  assert.equal(teclear(["borrar"], "1.000"), "100");
+  assert.equal(teclear(["borrar"], "5"), "");
+  assert.equal(teclear(["borrar"], ""), "");
+  assert.equal(teclear(["borrar", "borrar"], "10,5"), "10");
+  assert.equal(teclear(["5", "0"], "10,"), "10,50");
+  assert.equal(teclear(["5"], "10,50"), "10,50"); // no hay tercer decimal
+  assert.equal(teclear(["1"], "999.999.999"), "999.999.999"); // tope de cifras
+});
+
+test("teclado de la computadora: pone los puntos sin cambiar el monto", () => {
+  assert.equal(escribir("18500"), "18.500");
+  assert.equal(escribir("$ 1250"), "1.250");
+  assert.equal(acomodarMonto("15.000", "15.00"), "1.500"); // borrar la última cifra
+  // Se lee lo mismo que si se hubiera escrito de una vez.
+  for (const texto of ["18500", "18.500", "1.234.567", "5000,50", "1500.5", "1500.25", "1.234,50", "0,50", ",75", "99"]) {
+    assert.equal(centavos(escribir(texto)), centavos(texto), texto);
+    assert.equal(centavos(acomodarMonto("", texto)), centavos(texto), `pegar ${texto}`);
+    assert.equal(centavos(acomodarMonto("1.500", texto)), centavos(texto), `pegar ${texto} encima`);
+  }
+  for (const texto of ["abc", "-500", "1,2,3", "12a"]) error(acomodarMonto("", texto));
+});
+
+test("los botones + $ suman a lo escrito", () => {
+  assert.equal(sumarAlMonto("", 50_000), "500");
+  assert.equal(sumarAlMonto("3.600", 200_000), "5.600");
+  assert.equal(sumarAlMonto("0,50", 100_000), "1.000,50");
+  assert.equal(sumarAlMonto("10.000.000", 50_000), "10.000.000");
+  assert.equal(centavosATexto(1_850_050), "18.500,50");
 });

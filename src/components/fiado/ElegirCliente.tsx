@@ -14,7 +14,7 @@ export function ElegirCliente({ clientes }: { clientes: ClienteConSaldo[] }) {
       <BuscadorClientes valor={busqueda} alCambiar={setBusqueda} />
       <FilasClientes
         clientes={clientes.filter((c) => coincideBusqueda(c, busqueda))}
-        hrefDe={(c) => `/clientes/${c.id}`}
+        hrefDe={(c) => `/clientes/${c.id}/fiado`}
         vacio={
           clientes.length === 0
             ? "Todavía no tenés clientes. Creá uno para poder anotarle."

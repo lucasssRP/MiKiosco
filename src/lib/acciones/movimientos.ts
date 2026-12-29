@@ -1,6 +1,7 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
+import { redirect } from "next/navigation";
 import { obtenerCliente } from "../datos/clientes";
 import {
   anotarMovimiento,
@@ -41,8 +42,8 @@ export async function anotar(_anterior: EstadoMovimiento, datos: FormData): Prom
     return { error: MENSAJE_GENERICO };
   }
   revalidatePath("/", "layout");
-  const pesos = formatearPesos(monto.centavos);
-  return { exito: tipo === "fiado" ? `Anotaste un fiado de ${pesos}.` : `Registraste un pago de ${pesos}.` };
+  if (tipo === "fiado") redirect(`/clientes/${cliente.id}`);
+  return { exito: `Registraste un pago de ${formatearPesos(monto.centavos)}.` };
 }
 
 export async function anular(_anterior: EstadoMovimiento, datos: FormData): Promise<EstadoMovimiento> {

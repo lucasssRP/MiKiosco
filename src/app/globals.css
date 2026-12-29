@@ -56,3 +56,27 @@ body {
     var(--color-renglon) calc(var(--alto-renglon) - 1px) var(--alto-renglon)
   );
 }
+
+/* Pantallas con teclado de montos: en celulares bajos se achican las teclas y el aire
+   para que todo entre sin desplazar. El tamaño normal es el del diseño (844 px de alto). */
+@layer components {
+  .pantalla-monto {
+    --alto-tecla: 4.5rem;
+    --aire-arriba: 1.5rem;
+    --aire-abajo: 1.75rem;
+  }
+  @media (max-height: 800px) {
+    .pantalla-monto {
+      --alto-tecla: 3.5rem;
+      --aire-arriba: 0.75rem;
+      --aire-abajo: 1.25rem;
+    }
+  }
+  @media (max-height: 700px) {
+    .pantalla-monto {
+      --alto-tecla: 2.75rem;
+      --aire-arriba: 0.25rem;
+      --aire-abajo: 1.25rem;
+    }
+  }
+}

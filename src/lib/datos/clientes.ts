@@ -18,6 +18,7 @@ export type Cliente = {
   nombre: string;
   telefono: string | null;
   nota: string | null;
+  tope_fiado_centavos: number | null; // Hasta cuánto se le fía. Vacío = sin tope.
   activo: boolean;
 };
 
@@ -29,13 +30,15 @@ export type ClienteConSaldo = Cliente & {
 
 export type DatosCliente = { nombre: string; telefono: string | null; nota: string | null };
 
+const COLUMNAS = "id, nombre, telefono, nota, tope_fiado_centavos, activo";
+
 // Todos los clientes del kiosco (activos y archivados) con su saldo, ordenados por mayor deuda.
 // El saldo sale de la vista saldos_clientes, que lo calcula sumando los movimientos.
 export const listarClientes = cache(async (): Promise<ClienteConSaldo[]> => {
   await exigirKiosco();
   const supabase = await crearClienteServidor();
   const [clientes, saldos] = await Promise.all([
-    supabase.from("clientes").select("id, nombre, telefono, nota, activo"),
+    supabase.from("clientes").select(COLUMNAS),
     supabase.from("saldos_clientes").select("cliente_id, saldo_centavos, ultimo_fiado, sin_pagar_desde"),
   ]);
   if (clientes.error) throw new Error(`No se pudieron leer los clientes: ${clientes.error.message}`);
@@ -64,7 +67,7 @@ export const obtenerCliente = cache(async (id: string): Promise<Cliente | null> 
   const supabase = await crearClienteServidor();
   const { data, error } = await supabase
     .from("clientes")
-    .select("id, nombre, telefono, nota, activo")
+    .select(COLUMNAS)
     .eq("id", id)
     .maybeSingle();
   if (error) throw new Error(`No se pudo leer el cliente: ${error.message}`);
