@@ -24,7 +24,8 @@ Leé también `AGENTS.md`: esta versión de Next.js puede tener cambios respecto
 
 - **El diseño principal es el de celular** (390 x 844). Primero se diseña y se prueba ahí.
 - **En computadora tiene que seguir siendo usable** (desde `lg`, 1024 px): lista de clientes a la izquierda y detalle a la derecha, con los mismos colores y letra.
-- **PWA y deploy:** más adelante. No hacerlo hasta que se pida.
+- **App instalable (PWA):** la ficha es `src/app/manifest.ts`; los íconos (toldo de kiosco) están en `public/iconos/`, `src/app/icon.svg`, `apple-icon.png` y `favicon.ico`. No funciona sin internet (no hay service worker). `manifest.webmanifest` tiene que quedar afuera del proxy: el celular lo pide sin sesión.
+- **Deploy:** todavía no está hecho. Lo publica Lucas con su cuenta.
 - Layouts flexibles (flex y grid de Tailwind), componentes reutilizables y la lógica de datos separada de las pantallas.
 - Interfaz en español rioplatense simple ("Lo que te deben", "Anotar fiado", "Registrar pago"), texto grande y buen contraste.
 - Anotar un fiado tiene que poder hacerse en pocos toques y, en computadora, con el teclado (Enter guarda, Escape vuelve; en la cuenta, F abre fiado y P abre pago).

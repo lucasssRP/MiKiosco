@@ -2,6 +2,16 @@
 
 Última actualización: 29/12/2026.
 
+## App instalable (29/12/2026)
+
+- **Ícono elegido por Lucas:** el toldo de kiosco. Nombre en el celular: "MiKiosco".
+- **Qué hace:** se instala desde el navegador y abre a pantalla completa. Necesita internet.
+- **Falta publicarla:** sin un link `https`, Android solo crea un acceso directo que abre el navegador.
+- **Dónde publicarla (a decidir):** el plan gratis de Vercel es solo para uso personal o no comercial.
+  Propuesta: Netlify.
+- **A revisar al publicar:** en iPhone, la app instalada no comparte la sesión con Safari, así que el
+  link de "recuperar contraseña" pedido desde la app puede no andar al abrirse en Safari.
+
 ## Rediseño para celular (29/12/2026)
 
 Las 6 pantallas del diseño, un commit por pantalla, y una migración nueva
