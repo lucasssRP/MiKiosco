@@ -1,3 +1,6 @@
+import { fechaCorta } from "./fechas.ts";
+import { formatearPesos } from "./montos.ts";
+
 // Cómo se lee un movimiento en la cuenta del cliente: un título y, abajo, un detalle.
 
 type MovimientoParaDescribir = {
@@ -18,4 +21,22 @@ export function describirMovimiento(
   if (nota) return { titulo: nota, detalle: `Pago${medio}` };
   if (saldoLuegoCentavos === 0) return { titulo: "Pagó todo", detalle: `Pago${medio}` };
   return medio ? { titulo: `Pagó${medio}`, detalle: "Pago" } : { titulo: "Pago", detalle: null };
+}
+
+type MovimientoParaMensaje = MovimientoParaDescribir & { monto_centavos: number; fecha: string };
+
+// "Detalle de lo que llevó" para el mensaje de WhatsApp, un renglón por movimiento.
+export function detalleParaMensaje(
+  { saldoAnteriorCentavos, movimientos }: { saldoAnteriorCentavos: number; movimientos: MovimientoParaMensaje[] },
+  ahora: Date,
+): string[] {
+  const renglones = movimientos.map((m) => {
+    const { dia, anio } = fechaCorta(m.fecha, ahora);
+    const monto = formatearPesos(m.monto_centavos);
+    const texto = m.nota ?? (m.tipo === "fiado" ? "Fiado" : describirMovimiento(m).titulo);
+    return `• ${dia}${anio ? ` ${anio}` : ""}: ${texto}, ${m.tipo === "pago" ? "−" : ""}${monto}`;
+  });
+  if (saldoAnteriorCentavos > 0) renglones.unshift(`• De antes: ${formatearPesos(saldoAnteriorCentavos)}`);
+  if (saldoAnteriorCentavos < 0) renglones.unshift(`• Tenías a favor: −${formatearPesos(-saldoAnteriorCentavos)}`);
+  return renglones;
 }

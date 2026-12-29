@@ -36,8 +36,49 @@ export function telefonoParaWhatsApp(telefono: string | null | undefined): Resul
   return { ok: true, numero: `549${cifras}` };
 }
 
-export function mensajeRecordatorio(nombreCliente: string, nombreKiosco: string, saldoTexto: string): string {
-  return `¡Hola ${nombreCliente}! Te escribo de ${nombreKiosco} para recordarte que tenés un saldo pendiente de ${saldoTexto}. Cuando puedas, pasá a saldarlo. ¡Gracias!`;
+export type TonoMensaje = "amable" | "cortito" | "firme";
+
+export type DatosMensaje = {
+  nombreCliente: string;
+  nombreKiosco: string;
+  saldoTexto: string; // "$ 18.500"
+  alias: string | null; // Vacío = no incluirlo.
+  detalle: string[]; // Renglones de lo que llevó. Vacío = no incluirlo.
+};
+
+// El nombre para saludar, sin la aclaración que el kiosquero anotó para sí:
+// "Marta (la del 3°)" → "Marta". Ese apodo no tiene por qué verlo el cliente.
+export function nombreParaSaludar(nombre: string): string {
+  return nombre.replace(/\s*\([^)]*\)?/g, "").trim() || nombre;
+}
+
+// Mensaje del recordatorio. Los *asteriscos* son la negrita de WhatsApp.
+export function mensajeRecordatorio(tono: TonoMensaje, datos: DatosMensaje): string {
+  const { nombreKiosco, saldoTexto, alias, detalle } = datos;
+  const nombre = nombreParaSaludar(datos.nombreCliente);
+  const deuda = `*${saldoTexto}*`;
+  const lista = detalle.length > 0 ? [detalle.join("\n")] : [];
+
+  const partes = {
+    amable: [
+      `Hola ${nombre}, ¿cómo va? Te paso lo que tenés anotado en el kiosco: ${deuda}.`,
+      ...lista,
+      alias ? `Podés pasar cuando te quede cómodo o transferir al alias *${alias}*.` : "Podés pasar cuando te quede cómodo.",
+      `¡Gracias! ${nombreKiosco}`,
+    ],
+    cortito: [
+      `Hola ${nombre}, tenés ${deuda} anotado en ${nombreKiosco}.`,
+      ...lista,
+      alias ? `Alias: *${alias}*. ¡Gracias!` : "¡Gracias!",
+    ],
+    firme: [
+      `Hola ${nombre}. Tenés una deuda de ${deuda} en ${nombreKiosco} y necesito que la canceles esta semana.`,
+      ...lista,
+      alias ? `Podés pagar en el kiosco o transferir al alias *${alias}*.` : "Podés pagar en el kiosco.",
+      "Gracias.",
+    ],
+  }[tono];
+  return partes.join("\n\n");
 }
 
 export function linkWhatsApp(numero: string, mensaje: string): string {

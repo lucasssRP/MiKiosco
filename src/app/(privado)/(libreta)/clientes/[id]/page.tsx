@@ -9,7 +9,6 @@ import { RecordarPorWhatsApp } from "@/components/fiado/RecordarPorWhatsApp";
 import { SaldoCliente } from "@/components/fiado/SaldoCliente";
 import { desarchivarCliente } from "@/lib/acciones/clientes";
 import { obtenerCliente } from "@/lib/datos/clientes";
-import { exigirKiosco } from "@/lib/datos/kioscos";
 import { LARGO_MAXIMO_MOTIVO, listarMovimientos } from "@/lib/datos/movimientos";
 import { diasDesde, textoHaceDias } from "@/lib/fechas";
 import { calcularSaldo } from "@/lib/saldos";
@@ -18,7 +17,7 @@ export const metadata = { title: "Cuenta del cliente · MiKiosco" };
 
 async function Contenido({ params }: { params: PageProps<"/clientes/[id]">["params"] }) {
   const { id } = await params;
-  const [kiosco, cliente, movimientos] = await Promise.all([exigirKiosco(), obtenerCliente(id), listarMovimientos(id)]);
+  const [cliente, movimientos] = await Promise.all([obtenerCliente(id), listarMovimientos(id)]);
   if (!cliente) notFound();
   const { saldoCentavos } = calcularSaldo(movimientos);
   const ultimoPago = movimientos.find((m) => m.tipo === "pago" && !m.anulado_en);
@@ -60,12 +59,7 @@ async function Contenido({ params }: { params: PageProps<"/clientes/[id]">["para
       )}
 
       <div className="px-5 pb-4.5">
-        <RecordarPorWhatsApp
-          nombreCliente={cliente.nombre}
-          nombreKiosco={kiosco.nombre}
-          telefono={cliente.telefono}
-          saldoCentavos={saldoCentavos}
-        />
+        <RecordarPorWhatsApp clienteId={cliente.id} telefono={cliente.telefono} saldoCentavos={saldoCentavos} />
       </div>
 
       <Historial movimientos={movimientos} largoMotivo={LARGO_MAXIMO_MOTIVO} />

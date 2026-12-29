@@ -77,3 +77,22 @@ export function avisoDeTope(saldoNuevoCentavos: number, topeCentavos: number | n
 export function mitadDelSaldo(saldoCentavos: number): number {
   return Math.round(saldoCentavos / 200) * 100 || saldoCentavos;
 }
+
+// Los movimientos que explican la deuda de hoy, del más viejo al más nuevo: todo lo anotado
+// desde la última vez que estuvo al día. Si son muchos, los más viejos se resumen en
+// `saldoAnteriorCentavos` (también si arrancó con plata a favor). Así la suma siempre da el saldo.
+export function movimientosDeLaDeuda<T extends MovimientoParaSaldo>(
+  movimientos: T[], // Del más nuevo al más viejo.
+  maximo: number,
+): { saldoAnteriorCentavos: number; movimientos: T[] } {
+  const vigentes = movimientos.filter((m) => !m.anulado_en).reverse();
+  let saldo = 0;
+  let desde = 0;
+  const saldos = vigentes.map((m, i) => {
+    saldo += m.tipo === "fiado" ? m.monto_centavos : -m.monto_centavos;
+    if (saldo <= 0) desde = i + 1;
+    return saldo;
+  });
+  desde = Math.max(desde, vigentes.length - maximo);
+  return { saldoAnteriorCentavos: desde > 0 ? saldos[desde - 1] : 0, movimientos: vigentes.slice(desde) };
+}

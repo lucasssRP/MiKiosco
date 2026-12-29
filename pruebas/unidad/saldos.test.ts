@@ -5,6 +5,7 @@ import {
   calcularSaldo,
   coincideBusqueda,
   mitadDelSaldo,
+  movimientosDeLaDeuda,
   ordenarPorDeuda,
   saldosDespuesDeCadaUno,
   totalLoQueTeDeben,
@@ -95,4 +96,14 @@ test("la mitad de la deuda, en pesos enteros", () => {
   assert.equal(mitadDelSaldo(1850000), 925000);
   assert.equal(mitadDelSaldo(100100), 50100); // $ 1.001 → $ 501
   assert.equal(mitadDelSaldo(50), 50);
+});
+
+test("movimientos que explican la deuda: desde la última vez que estuvo al día", () => {
+  const [a, b, c, d, e] = [fiado(1000), pago(1200), fiado(5000), fiado(700, true), pago(2000)];
+  const deudas = [e, d, c, b, a]; // del más nuevo al más viejo
+  // Arrancó con 200 a favor, llevó 5000 y pagó 2000: debe 2800. El anulado no aparece.
+  assert.deepEqual(movimientosDeLaDeuda(deudas, 20), { saldoAnteriorCentavos: -200, movimientos: [c, e] });
+  assert.deepEqual(movimientosDeLaDeuda(deudas, 1), { saldoAnteriorCentavos: 4800, movimientos: [e] });
+  assert.deepEqual(movimientosDeLaDeuda([], 20), { saldoAnteriorCentavos: 0, movimientos: [] });
+  assert.deepEqual(movimientosDeLaDeuda([a], 20), { saldoAnteriorCentavos: 0, movimientos: [a] });
 });
